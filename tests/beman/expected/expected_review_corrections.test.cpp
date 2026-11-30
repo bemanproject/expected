@@ -382,3 +382,144 @@ TEST_CASE("converting from an rvalue value expected still moves", "[convert][mov
         REQUIRE(b.error() == "baz");
     }
 }
+
+// =============================================================================
+// The same guarantee for the rvalue observers and monadic operations: an rvalue
+// expected with a reference error moves the holder, std::move(unex).error(), and
+// never the referent, which it does not own. Each case is paired with the
+// value-E behavior, where the error is owned and is moved.
+// =============================================================================
+
+TEST_CASE("rvalue error_or does not steal a referenced error", "[ref_e][observers][shallow]") {
+    SECTION("expected<T, E&>") {
+        std::string                 s = "bar";
+        expected<int, std::string&> e{unexpect, s};
+        std::string                 got = std::move(e).error_or(std::string("x"));
+        REQUIRE(s == "bar"); // copied, not moved
+        REQUIRE(got == "bar");
+    }
+    SECTION("expected<void, E&>") {
+        std::string                  s = "bar";
+        expected<void, std::string&> e{unexpect, s};
+        std::string                  got = std::move(e).error_or(std::string("x"));
+        REQUIRE(s == "bar");
+        REQUIRE(got == "bar");
+    }
+    SECTION("expected<T&, E&>") {
+        std::string                  s = "bar";
+        expected<int&, std::string&> e{unexpect, s};
+        std::string                  got = std::move(e).error_or(std::string("x"));
+        REQUIRE(s == "bar");
+        REQUIRE(got == "bar");
+    }
+    SECTION("an owned error is still moved") {
+        expected<int, std::string> e{unexpect, "baz"};
+        std::string                got = std::move(e).error_or(std::string("x"));
+        REQUIRE(e.error().empty());
+        REQUIRE(got == "baz");
+    }
+}
+
+TEST_CASE("rvalue value() does not steal a referenced error into the exception", "[ref_e][observers][shallow]") {
+    SECTION("expected<T, E&>") {
+        std::string                 s = "bar";
+        expected<int, std::string&> e{unexpect, s};
+        try {
+            (void)std::move(e).value();
+            FAIL("value() must throw");
+        } catch (const bad_expected_access<std::string>& ex) {
+            REQUIRE(ex.error() == "bar");
+        }
+        REQUIRE(s == "bar");
+    }
+    SECTION("expected<void, E&>") {
+        std::string                  s = "bar";
+        expected<void, std::string&> e{unexpect, s};
+        try {
+            std::move(e).value();
+            FAIL("value() must throw");
+        } catch (const bad_expected_access<std::string>& ex) {
+            REQUIRE(ex.error() == "bar");
+        }
+        REQUIRE(s == "bar");
+    }
+}
+
+TEST_CASE("rvalue or_else and transform_error pass a referenced error as an lvalue", "[ref_e][monadic][shallow]") {
+    SECTION("or_else, expected<T, E&>") {
+        std::string                 s = "bar";
+        expected<int, std::string&> e{unexpect, s};
+        auto                        r = std::move(e).or_else([](auto&& x) -> expected<int, std::string&> {
+            static_assert(std::is_same_v<decltype(x), std::string&>);
+            return expected<int, std::string&>(unexpect, x);
+        });
+        REQUIRE(s == "bar");
+        REQUIRE(&r.error() == &s);
+    }
+    SECTION("or_else, const rvalue") {
+        std::string                       s = "bar";
+        const expected<int, std::string&> e{unexpect, s};
+        auto                              r = std::move(e).or_else([](auto&& x) -> expected<int, std::string&> {
+            static_assert(std::is_same_v<decltype(x), std::string&>);
+            return expected<int, std::string&>(unexpect, x);
+        });
+        REQUIRE(s == "bar");
+        REQUIRE(&r.error() == &s);
+    }
+    SECTION("or_else, expected<void, E&>") {
+        std::string                  s = "bar";
+        expected<void, std::string&> e{unexpect, s};
+        auto                         r = std::move(e).or_else([](auto&& x) -> expected<void, std::string&> {
+            static_assert(std::is_same_v<decltype(x), std::string&>);
+            return expected<void, std::string&>(unexpect, x);
+        });
+        REQUIRE(s == "bar");
+        REQUIRE(&r.error() == &s);
+    }
+    SECTION("transform_error, a callable that would move from an rvalue") {
+        std::string                 s = "bar";
+        expected<int, std::string&> e{unexpect, s};
+        auto                        r = std::move(e).transform_error([](auto&& x) {
+            static_assert(std::is_same_v<decltype(x), std::string&>);
+            return std::string(std::forward<decltype(x)>(x));
+        });
+        REQUIRE(s == "bar");
+        REQUIRE(r.error() == "bar");
+    }
+    SECTION("transform_error, expected<T&, E&>") {
+        std::string                  s = "bar";
+        expected<int&, std::string&> e{unexpect, s};
+        auto                         r = std::move(e).transform_error([](auto&& x) {
+            static_assert(std::is_same_v<decltype(x), std::string&>);
+            return std::string(std::forward<decltype(x)>(x));
+        });
+        REQUIRE(s == "bar");
+        REQUIRE(r.error() == "bar");
+    }
+    SECTION("an owned error is still passed as an rvalue") {
+        expected<int, std::string> e{unexpect, "baz"};
+        auto                       r = std::move(e).transform_error([](auto&& x) {
+            static_assert(std::is_same_v<decltype(x), std::string&&>);
+            return std::string(std::forward<decltype(x)>(x));
+        });
+        REQUIRE(e.error().empty());
+        REQUIRE(r.error() == "baz");
+    }
+}
+
+TEST_CASE("rvalue and_then and transform rebind a referenced error", "[ref_e][monadic][shallow]") {
+    SECTION("and_then") {
+        std::string                 s = "bar";
+        expected<int, std::string&> e{unexpect, s};
+        auto                        r = std::move(e).and_then([](int&&) { return expected<long, std::string&>(1L); });
+        REQUIRE(s == "bar");
+        REQUIRE(&r.error() == &s);
+    }
+    SECTION("transform") {
+        std::string                 s = "bar";
+        expected<int, std::string&> e{unexpect, s};
+        auto                        r = std::move(e).transform([](int&&) { return 1L; });
+        REQUIRE(s == "bar");
+        REQUIRE(&r.error() == &s);
+    }
+}
