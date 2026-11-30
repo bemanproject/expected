@@ -29,8 +29,6 @@ namespace std {
     template<class U = T>
     constexpr explicit(@\seebelow@) expected(U&& u) noexcept(is_nothrow_constructible_v<T&, U>);
 
-    template<class U> constexpr expected(U&&) = delete;
-
     template<class U, class G> constexpr explicit(@\seebelow@) expected(const expected<U&, G>& rhs);
 
     template<class U, class G> constexpr explicit(@\seebelow@) expected(expected<U&, G>&& rhs);
@@ -111,8 +109,8 @@ namespace std {
     constexpr explicit operator bool() const noexcept;
     constexpr bool has_value() const noexcept;
 
-    constexpr T& value() const&;
-    constexpr T& value() &&;
+    constexpr T& value() const&; // freestanding-deleted
+    constexpr T& value() &&;     // freestanding-deleted
 
     constexpr const E& error() const& noexcept;
     constexpr E& error() & noexcept;
@@ -234,7 +232,7 @@ template<class U = T>
 \begin{itemdescr}
 \pnum
 \constraints
-\tcode{remove_cvref_t<U>} is not \tcode{in_place_t}, \tcode{expected}, or a specialization of \tcode{unexpected}; \tcode{is_constructible_v<T\&, U>} is \tcode{true}; and \tcode{reference_constructs_from_temporary_v<T\&, U>} is \tcode{false}.
+\tcode{remove_cvref_t<U>} is not \tcode{in_place_t}, \tcode{expected}, or a specialization of \tcode{unexpected}; and \tcode{is_constructible_v<T\&, U>} is \tcode{true}.
 
 \pnum
 \effects
@@ -243,22 +241,10 @@ Let \tcode{r} be the lvalue result of \tcode{T\& r = std::forward<U>(u);}. Initi
 \pnum
 \ensures
 \tcode{has_value()} is \tcode{true}.
-\end{itemdescr}
-
-\indexlibraryctor{expected}%
-\begin{itemdecl}
-template<class U>
-  constexpr expected(U&&) = delete;
-\end{itemdecl}
-
-\begin{itemdescr}
-\pnum
-\constraints
-\tcode{reference_constructs_from_temporary_v<T\&, U>} is \tcode{true}.
 
 \pnum
 \remarks
-A constructor for which \tcode{reference_constructs_from_temporary_v<T\&, U>} is \tcode{true} — one that would bind \tcode{T\&} to a temporary — is defined as deleted.
+This constructor is defined as deleted if \tcode{reference_constructs_from_temporary_v<T\&, U>} is \tcode{true}.
 \end{itemdescr}
 
 \indexlibraryctor{expected}%
@@ -703,6 +689,10 @@ constexpr T& value() &&;
 
 \begin{itemdescr}
 \pnum
+\mandates
+\tcode{is_copy_constructible_v<\exposid{error-value-type}>} is \tcode{true} and \tcode{is_constructible_v<\exposid{error-value-type}, decltype(std::move(\exposid{unex}).error())>} is \tcode{true}.
+
+\pnum
 \returns
 \tcode{*\exposid{val}} if \tcode{has_value()} is \tcode{true}.
 
@@ -913,8 +903,12 @@ Let \tcode{U} be \tcode{remove_cv_t<invoke_result_t<F, T\&>>}.
 \tcode{is_constructible_v<E, decltype(error())>} is \tcode{true}.
 
 \pnum
+\mandates
+\tcode{U} is a valid value type for \tcode{expected}. If \tcode{is_void_v<U>} is \tcode{false}, the declaration \tcode{U u(invoke(std::forward<F>(f), *\exposid{val}));} is well-formed.
+
+\pnum
 \effects
-Equivalent to: \tcode{if (!has_value()) return expected<U, E>(unexpect, error()); else return expected<U, E>(in_place, invoke(std::forward<F>(f), *\exposid{val}));}
+If \tcode{has_value()} is \tcode{false}, returns \tcode{expected<U, E>(unexpect, error())}. Otherwise, if \tcode{is_void_v<U>} is \tcode{false}, returns an \tcode{expected<U, E>} object whose \exposid{has_val} member is \tcode{true} and \exposid{val} member is direct-non-list-initialized with \tcode{invoke(std::forward<F>(f), *\exposid{val})}; if \tcode{U} is an lvalue reference type, \exposid{val} instead points to the object to which the result of that invocation refers. Otherwise, evaluates \tcode{invoke(std::forward<F>(f), *\exposid{val})} and then returns \tcode{expected<U, E>()}.
 \end{itemdescr}
 
 \indexlibrarymember{transform}{expected}%
@@ -934,8 +928,12 @@ Let \tcode{U} be \tcode{remove_cv_t<invoke_result_t<F, T\&>>}.
 \tcode{is_constructible_v<E, decltype(std::move(\exposid{unex}).error())>} is \tcode{true}.
 
 \pnum
+\mandates
+\tcode{U} is a valid value type for \tcode{expected}. If \tcode{is_void_v<U>} is \tcode{false}, the declaration \tcode{U u(invoke(std::forward<F>(f), *\exposid{val}));} is well-formed.
+
+\pnum
 \effects
-Equivalent to: \tcode{if (!has_value()) return expected<U, E>(unexpect, std::move(\exposid{unex}).error()); else return expected<U, E>(in_place, invoke(std::forward<F>(f), *\exposid{val}));}
+If \tcode{has_value()} is \tcode{false}, returns \tcode{expected<U, E>(unexpect, std::move(\exposid{unex}).error())}. Otherwise, if \tcode{is_void_v<U>} is \tcode{false}, returns an \tcode{expected<U, E>} object whose \exposid{has_val} member is \tcode{true} and \exposid{val} member is direct-non-list-initialized with \tcode{invoke(std::forward<F>(f), *\exposid{val})}; if \tcode{U} is an lvalue reference type, \exposid{val} instead points to the object to which the result of that invocation refers. Otherwise, evaluates \tcode{invoke(std::forward<F>(f), *\exposid{val})} and then returns \tcode{expected<U, E>()}.
 \end{itemdescr}
 
 \indexlibrarymember{transform_error}{expected}%
@@ -953,10 +951,11 @@ Let \tcode{G} be \tcode{remove_cv_t<invoke_result_t<F, decltype(error())>>}.
 \pnum
 \mandates
 \begin{itemize}
-\item \tcode{is_object_v<G>} is \tcode{true},
-\item \tcode{is_array_v<G>} is \tcode{false},
+\item \tcode{is_object_v<remove_reference_t<G>>} is \tcode{true},
+\item \tcode{is_rvalue_reference_v<G>} is \tcode{false},
+\item \tcode{is_array_v<remove_reference_t<G>>} is \tcode{false},
 \item \tcode{is_same_v<G, remove_cv_t<G>>} is \tcode{true},
-\item \tcode{\exposid{is-unexpected-specialization}<G>::value} is \tcode{false}.
+\item \tcode{\exposid{is-unexpected-specialization}<remove_cvref_t<G>>::value} is \tcode{false}.
 \end{itemize}
 
 \pnum
@@ -979,10 +978,11 @@ Let \tcode{G} be \tcode{remove_cv_t<invoke_result_t<F, decltype(std::move(\expos
 \pnum
 \mandates
 \begin{itemize}
-\item \tcode{is_object_v<G>} is \tcode{true},
-\item \tcode{is_array_v<G>} is \tcode{false},
+\item \tcode{is_object_v<remove_reference_t<G>>} is \tcode{true},
+\item \tcode{is_rvalue_reference_v<G>} is \tcode{false},
+\item \tcode{is_array_v<remove_reference_t<G>>} is \tcode{false},
 \item \tcode{is_same_v<G, remove_cv_t<G>>} is \tcode{true},
-\item \tcode{\exposid{is-unexpected-specialization}<G>::value} is \tcode{false}.
+\item \tcode{\exposid{is-unexpected-specialization}<remove_cvref_t<G>>::value} is \tcode{false}.
 \end{itemize}
 
 \pnum

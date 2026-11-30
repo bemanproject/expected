@@ -523,3 +523,129 @@ TEST_CASE("rvalue and_then and transform rebind a referenced error", "[ref_e][mo
         REQUIRE(&r.error() == &s);
     }
 }
+
+// =============================================================================
+// A deleted constructor template that takes a forwarding reference deduces the
+// class itself from a const rvalue of the same type. Its constraint then asked
+// whether a temporary of the referent type could be made from the class, which
+// under gcc depends on itself: copying from a const rvalue was a hard error and
+// not a copy. The deleted overloads now carry the enabled overload's guards.
+// =============================================================================
+
+static_assert(std::is_constructible_v<expected<std::string&, int>, const expected<std::string&, int>&&>);
+static_assert(std::is_constructible_v<expected<const std::string&, int>, const expected<std::string&, int>&&>);
+static_assert(
+    std::is_constructible_v<expected<std::string&, std::string&>, const expected<std::string&, std::string&>&&>);
+static_assert(std::is_constructible_v<unexpected<std::string&>, const unexpected<std::string&>&&>);
+// The guard does not reopen what the overload is there to delete.
+static_assert(!std::is_constructible_v<expected<const std::string&, int>, std::string>);
+static_assert(!std::is_constructible_v<expected<const std::string&, int>, const char*>);
+static_assert(!std::is_constructible_v<unexpected<const std::string&>, std::string>);
+
+TEST_CASE("copying a reference expected from a const rvalue of its own type rebinds", "[ref][cons][shallow]") {
+    SECTION("expected<T&, E>") {
+        std::string                       s = "bar";
+        const expected<std::string&, int> c{s};
+        expected<std::string&, int>       d{std::move(c)};
+        REQUIRE(&*d == &s);
+        REQUIRE(s == "bar");
+    }
+    SECTION("unexpected<E&>") {
+        std::string                    s = "bar";
+        const unexpected<std::string&> c{s};
+        unexpected<std::string&>       d{std::move(c)};
+        REQUIRE(&d.error() == &s);
+        REQUIRE(s == "bar");
+    }
+    SECTION("expected<T, E&>, through its unexpected<E&>") {
+        std::string                       s = "bar";
+        const expected<int, std::string&> c{unexpect, s};
+        expected<int, std::string&>       d{std::move(c)};
+        REQUIRE(&d.error() == &s);
+        REQUIRE(s == "bar");
+    }
+}
+
+// =============================================================================
+// transform and transform_error leave the callable's result type a reference
+// when it is one: remove_cv_t does not strip it. As optional<T>::transform
+// yields an optional<U&>, a callable that returns an lvalue reference yields an
+// expected that refers to the same object. An rvalue reference is rejected.
+// =============================================================================
+
+TEST_CASE("transform with a callable returning an lvalue reference yields expected<U&, E>", "[monadic][ref]") {
+    std::string target = "target";
+    SECTION("primary") {
+        expected<int, int> e{1};
+        auto               r = e.transform([&](int&) -> std::string& { return target; });
+        static_assert(std::is_same_v<decltype(r), expected<std::string&, int>>);
+        REQUIRE(&*r == &target);
+    }
+    SECTION("primary, const result") {
+        expected<int, int> e{1};
+        auto               r = std::move(e).transform([&](int&&) -> const std::string& { return target; });
+        static_assert(std::is_same_v<decltype(r), expected<const std::string&, int>>);
+        REQUIRE(&*r == &target);
+    }
+    SECTION("void") {
+        expected<void, int> e;
+        auto                r = e.transform([&]() -> std::string& { return target; });
+        static_assert(std::is_same_v<decltype(r), expected<std::string&, int>>);
+        REQUIRE(&*r == &target);
+    }
+    SECTION("reference specialization") {
+        expected<std::string&, int> e{target};
+        auto                        r = e.transform([](std::string& s) -> std::string& { return s; });
+        static_assert(std::is_same_v<decltype(r), expected<std::string&, int>>);
+        REQUIRE(&*r == &target);
+    }
+    SECTION("the error passes through") {
+        expected<int, int> e{unexpect, 7};
+        auto               r = e.transform([&](int&) -> std::string& { return target; });
+        REQUIRE(!r.has_value());
+        REQUIRE(r.error() == 7);
+    }
+}
+
+TEST_CASE("transform_error with a callable returning an lvalue reference yields expected<T, G&>", "[monadic][ref_e]") {
+    std::string target = "target";
+    SECTION("primary") {
+        expected<int, int> e{unexpect, 1};
+        auto               r = e.transform_error([&](int&) -> std::string& { return target; });
+        static_assert(std::is_same_v<decltype(r), expected<int, std::string&>>);
+        REQUIRE(&r.error() == &target);
+    }
+    SECTION("primary, const result from an rvalue") {
+        expected<int, int> e{unexpect, 1};
+        auto               r = std::move(e).transform_error([&](int&&) -> const std::string& { return target; });
+        static_assert(std::is_same_v<decltype(r), expected<int, const std::string&>>);
+        REQUIRE(&r.error() == &target);
+    }
+    SECTION("void") {
+        expected<void, int> e{unexpect, 1};
+        auto                r = e.transform_error([&](int&) -> std::string& { return target; });
+        static_assert(std::is_same_v<decltype(r), expected<void, std::string&>>);
+        REQUIRE(&r.error() == &target);
+    }
+    SECTION("reference specialization") {
+        int                 v = 3;
+        expected<int&, int> e{unexpect, 1};
+        auto                r = e.transform_error([&](int&) -> std::string& { return target; });
+        static_assert(std::is_same_v<decltype(r), expected<int&, std::string&>>);
+        REQUIRE(&r.error() == &target);
+        expected<int&, int> h{v};
+        auto                q = h.transform_error([&](int&) -> std::string& { return target; });
+        REQUIRE(&*q == &v);
+    }
+    SECTION("a reference error, passed through unchanged") {
+        expected<int, std::string&> e{unexpect, target};
+        auto                        r = e.transform_error([](std::string& s) -> std::string& { return s; });
+        static_assert(std::is_same_v<decltype(r), expected<int, std::string&>>);
+        REQUIRE(&r.error() == &target);
+    }
+    SECTION("the value passes through") {
+        expected<int, int> e{5};
+        auto               r = e.transform_error([&](int&) -> std::string& { return target; });
+        REQUIRE(*r == 5);
+    }
+}

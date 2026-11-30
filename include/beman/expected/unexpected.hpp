@@ -210,14 +210,12 @@ class unexpected<E&> {
     //! \at expected.un.ref
     //! \constraints
     //! \item `is_same_v<remove_cvref_t<G>, unexpected>` is `false`,
-    //! \item `is_same_v<remove_cvref_t<G>, in_place_t>` is `false`,
-    //! \item `is_constructible_v<E&, G>` is `true`, and
-    //! \item `reference_constructs_from_temporary_v<E&, G>` is `false`.
+    //! \item `is_same_v<remove_cvref_t<G>, in_place_t>` is `false`, and
+    //! \item `is_constructible_v<E&, G>` is `true`.
     //! \effects Initializes `unex` with
     //! `addressof(static_cast<E&>(std::forward<G>(e)))`.
-    //! \remarks A constructor for which
-    //! `reference_constructs_from_temporary_v<E&, G>` is `true` — one that
-    //! would bind `E&` to a temporary — is defined as deleted.
+    //! \remarks This constructor is defined as deleted if
+    //! `reference_constructs_from_temporary_v<E&, G>` is `true`.
     template <class G = E>
         requires(!std::is_same_v<std::remove_cvref_t<G>, unexpected> &&
                  !std::is_same_v<std::remove_cvref_t<G>, std::in_place_t> && std::is_constructible_v<E&, G&&> &&
@@ -228,7 +226,9 @@ class unexpected<E&> {
     // enabled overload above, whose \remarks says when it's deleted instead.
     //! \merge
     template <class G>
-        requires(detail::reference_constructs_from_temporary_v<E&, G>)
+        requires(!std::is_same_v<std::remove_cvref_t<G>, unexpected> &&
+                 !std::is_same_v<std::remove_cvref_t<G>, std::in_place_t> &&
+                 detail::reference_constructs_from_temporary_v<E&, G>)
     constexpr unexpected(G&&) = BEMAN_EXPECTED_DELETE_MSG(
         "unexpected<E&>: argument would bind a temporary that dangles; pass an lvalue reference");
 
@@ -247,10 +247,11 @@ class unexpected<E&> {
     // reference or not. Naturally restricted to arity 1: there is no variadic overload here,
     // and expected only ever calls this when is_constructible_v<E&, Args...> already holds.
     //! \at expected.un.ref
-    //! \constraints `is_constructible_v<E&, G>` is `true` and
-    //! `reference_constructs_from_temporary_v<E&, G>` is `false`.
+    //! \constraints `is_constructible_v<E&, G>` is `true`.
     //! \effects Initializes `unex` with
     //! `addressof(static_cast<E&>(std::forward<G>(e)))`.
+    //! \remarks This constructor is defined as deleted if
+    //! `reference_constructs_from_temporary_v<E&, G>` is `true`.
     template <class G = E>
         requires(std::is_constructible_v<E&, G&&> && !detail::reference_constructs_from_temporary_v<E&, G>)
     constexpr explicit unexpected(std::in_place_t, G&& e) noexcept

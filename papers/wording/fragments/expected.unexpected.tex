@@ -238,9 +238,8 @@ template<class G = E>
 \constraints
 \begin{itemize}
 \item \tcode{is_same_v<remove_cvref_t<G>, unexpected>} is \tcode{false},
-\item \tcode{is_same_v<remove_cvref_t<G>, in_place_t>} is \tcode{false},
-\item \tcode{is_constructible_v<E\&, G>} is \tcode{true}, and
-\item \tcode{reference_constructs_from_temporary_v<E\&, G>} is \tcode{false}.
+\item \tcode{is_same_v<remove_cvref_t<G>, in_place_t>} is \tcode{false}, and
+\item \tcode{is_constructible_v<E\&, G>} is \tcode{true}.
 \end{itemize}
 
 \pnum
@@ -249,7 +248,7 @@ Initializes \exposid{unex} with \tcode{addressof(static_cast<E\&>(std::forward<G
 
 \pnum
 \remarks
-A constructor for which \tcode{reference_constructs_from_temporary_v<E\&, G>} is \tcode{true} — one that would bind \tcode{E\&} to a temporary — is defined as deleted.
+This constructor is defined as deleted if \tcode{reference_constructs_from_temporary_v<E\&, G>} is \tcode{true}.
 \end{itemdescr}
 
 \indexlibraryctor{unexpected}%
@@ -261,11 +260,15 @@ template<class G = E>
 \begin{itemdescr}
 \pnum
 \constraints
-\tcode{is_constructible_v<E\&, G>} is \tcode{true} and \tcode{reference_constructs_from_temporary_v<E\&, G>} is \tcode{false}.
+\tcode{is_constructible_v<E\&, G>} is \tcode{true}.
 
 \pnum
 \effects
 Initializes \exposid{unex} with \tcode{addressof(static_cast<E\&>(std::forward<G>(e)))}.
+
+\pnum
+\remarks
+This constructor is defined as deleted if \tcode{reference_constructs_from_temporary_v<E\&, G>} is \tcode{true}.
 \end{itemdescr}
 
 \indexlibrarymember{error}{unexpected}%
