@@ -1509,17 +1509,15 @@ constexpr typename expected<T, E>::error_value_type expected<T, E>::error_or(G&&
 
 //! \group monadic-and-then-lval
 //! \constraints `is_constructible_v<E, decltype(error())>` is `true`.
-//! \mandates `remove_cvref_t<invoke_result_t<F, decltype((val))>>` is a
-//! specialization of `expected` and its `error_type` is the same type as
-//! `E`.
+//! \mandates `U` is a specialization of `expected` and
+//! `is_same_v<typename U::error_type, E>` is `true`.
 //! \effects Equivalent to: `if (has_value()) return
 //! invoke(std::forward<F>(f), val); else return U(unexpect, error());`
-//! where `U` is `remove_cvref_t<invoke_result_t<F, decltype((val))>>`.
 template <class T, class E>
 template <class F>
     requires std::is_constructible_v<E, E&>
 constexpr auto expected<T, E>::and_then(F&& f) & {
-    using U = std::remove_cvref_t<std::invoke_result_t<F, T&>>;
+    using U = std::remove_cvref_t<std::invoke_result_t<F, decltype((val_))>>;
     static_assert(detail::is_expected_specialization<U>::value,
                   "and_then: F must return a specialization of expected");
     static_assert(std::is_same_v<typename U::error_type, E>,
@@ -1558,7 +1556,7 @@ template <class T, class E>
 template <class F>
     requires std::is_constructible_v<E, const E&>
 constexpr auto expected<T, E>::and_then(F&& f) const& {
-    using U = std::remove_cvref_t<std::invoke_result_t<F, const T&>>;
+    using U = std::remove_cvref_t<std::invoke_result_t<F, decltype((val_))>>;
     static_assert(detail::is_expected_specialization<U>::value,
                   "and_then: F must return a specialization of expected");
     static_assert(std::is_same_v<typename U::error_type, E>,
