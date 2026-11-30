@@ -1310,6 +1310,50 @@ is exact for both overloads is `decltype(std::move(*this).error())`.
   and assignment still read `std::move(rhs.error())`, under the rebinding
   paragraph; and D4280's prose does not yet say why its wording marks
   these 22 places.
+- 2026-11-30: D4280 now says why.
+  Its section on shallow conversions gained a closing paragraph naming the draft's `std::move(error())` as access-then-move and `std::move(unex).error()` as the replacement.
+  The section is retitled "An rvalue `expected` must not let its referent be stolen", since it now covers the rvalue observers and monadic operations as well as conversions.
+  Left: the same-type move constructor and assignment, as above.
+- 2026-11-30: a 23rd place marked in `expected-new.tex`, the *Mandates* of `value() &&` in `[expected.object.obs]`.
+  A `\linebreak{}` inside `std::move` had hidden it from the search.
+  The rebinding paragraph covers the move assignment only, not the two move constructors, which are in `[expected.object.cons]` and `[expected.void.cons]` with no such paragraph.
+  For a reference `E` their `std::move(rhs.error())` initializes an `unexpected<E&>` from an rvalue, which `[expected.un.ref]` rejects.
+
+### reference-result-of-transform
+
+**Question.** `transform` and `transform_error` compute the result type with `remove_cv_t`, which leaves a reference a reference.
+When the callable returns an lvalue reference, is the call ill-formed, or does it yield an `expected` that refers to the result?
+**Status.** DECIDED
+**Decision.** It yields a reference `expected`: `transform` returns `expected<U&, E>` and `transform_error` returns `expected<T, G&>`, on all three class templates.
+An rvalue reference result stays ill-formed.
+**Why.** `optional` is the precedent.
+P2988R12 widened "valid contained type" to admit lvalue references, and `optional<T>::transform` *Mandates* that definition, so a callable returning `U&` yields `optional<U&>`.
+Before this the two operations disagreed with each other and with the wording.
+The paper kept the draft's definition of "valid value type", which excludes references, so its `transform` rejected a reference result and, read literally, so did `expected<T&, E>` itself, while the code returned `expected<U&, E>`.
+The paper's relaxed rule for `unexpected` already admitted a reference `G` in `transform_error`, while the code rejected it and four compile-fail tests held it there.
+**Decided by.** Steve Downey, 2026-11-30: "4 and 5 are decided by the Optional precedent, at least in spirit."
+
+**Log.**
+- 2026-11-30: opened and decided, from a check of the base specializations against the small changes P2988R12 and its follow-up issues made to `optional` outside `[optional.ref]`.
+  Carried out on `specgen-0.58`.
+  The definition of "valid value type" in `[expected.object.general]` gains lvalue references to non-array object types, and the four *Returns* of `transform` say what `val` is for a reference `U`.
+  The code's `transform_error` assertions admit an lvalue reference `G`.
+  The four compile-fail tests now return an rvalue reference, which is still rejected, and are renamed `*_rvalue_ref_result_fail`.
+  Left: the `transform` docblocks say `expected<U, E>(in_place, ...)`, which the reference specialization deletes; the code and the paper do not.
+  Left: the hazard `optional` also has, a callable that returns a reference into the value or error of an rvalue `expected`, is not diagnosed.
+- 2026-11-30: the same check found, and this branch fixes, in the paper's wording: the move constructors' `std::move(rhs.error())`, now `std::move(rhs.unex)` (see [rvalue-error-binding](#rvalue-error-binding)); the *Constraints* of `swap`, which tested `is_swappable_v<E>` on a reference; and the *Mandates* of `value()`, which tested `is_copy_constructible_v<E>` on a reference and were missing from `[expected.ref.obs]`.
+  In the code: the deleted constructor templates of `expected<T&, E>` and `unexpected<E&>` deduced the class itself from a const rvalue and made its copy a hard error under gcc-16.
+  Left for a ruling: the *Remarks* that delete those constructors have the same hole in the paper; `[expected.syn]` declares neither `expected<T&, E>` nor `unexpected<E&>`; and `expected<T, E>` has no assertion that a reference `E` refers to an object type.
+
+- 2026-11-30: the items left above are done, at Steve Downey's direction.
+  The *Remarks* that delete the reference constructors now read "This constructor is defined as deleted if ...", after *Constraints* that no longer mention the temporary, as `optional`'s do; this covers the `in_place_t` constructor of `unexpected<E&>` too, which the code deletes and the paper had only constrained.
+  `[expected.syn]` declares `unexpected<E&>` and `expected<T&, E>`.
+  The six `transform` docblocks have the draft's shape, with *Mandates*, and no longer name the `in_place_t` constructor.
+  `expected<T, E>` and `expected<void, E>` assert that `E`, less any reference, is an object type, as `expected<T&, E>` and `unexpected<E&>` already did; nothing that compiled before is rejected, since `unexpected<E&>` already refused a function type, and the paper's `[expected.un.ref]` now says so.
+  D4280's "Monadic operations are uniform" states the reference result and the dangling hazard, which is left to the caller as it is for `optional`.
+  Left: `[expected.ref.general]` does not mark `value()` freestanding-deleted, though the synopsis now calls the specialization partially freestanding.
+- 2026-11-30: `value()` is marked freestanding-deleted in `[expected.ref.general]` and in the two docblocks, which closes the item above.
+  D4280 gains a short section, "A referent is a non-array object type": `optional<T&>` admits array and function referents and LWG4304 keeps that working, and the paper says it does not rewrite `expected` to follow without explicit direction.
 
 ### specgen-pin
 
