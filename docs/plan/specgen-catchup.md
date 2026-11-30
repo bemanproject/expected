@@ -1246,7 +1246,13 @@ Using `U` in *Mandates* also lets `--validate` match the authored
 **Question.** The rvalue overloads of `or_else` and `transform_error` bind
 `G` from the error as an rvalue. When `E` is a reference, what type is
 that?
-**Status.** OPEN
+**Status.** DECIDED
+**Decision.** The type of `std::move(unex).error()`: the held
+`unexpected<E>` is moved and then asked for the error. That is `E&&` for an
+object `E` and `E&` for a reference `E`. The same expression replaces
+`std::move(error())` wherever the wording has an rvalue error, not only in
+the binding of `G`. Not `std::move(*this).error()`, which has the same type
+but has an object declare itself expiring.
 **Why.** For `E` = `X&`, `error() &&` returns `E&&`, which collapses to `X&`,
 and the body passes `std::move(unex_).error()`, which is `X&` too, so the
 alias `E&&` is exact. The draft's spelling, `decltype(std::move(error()))`,
@@ -1260,6 +1266,7 @@ code's `is_constructible_v<E, E&&>` for a reference `E`. Both belong with
 [reference-error-overloads](#reference-error-overloads): the paper's
 wording does not yet say what a reference `E` does here. A spelling that
 is exact for both overloads is `decltype(std::move(*this).error())`.
+**Decided by.** Steve Downey, 2026-11-30.
 **Log.**
 - 2026-11-30: opened, from [derived-let](#derived-let).
 - 2026-11-30: reviewed, at Steve Downey's prompting that this is the
@@ -1288,6 +1295,21 @@ is exact for both overloads is `decltype(std::move(*this).error())`.
   `std::move(rhs).operator*()`. Still OPEN: the spelling is
   `std::move(*this).error()` or `std::move(unex).error()`, which the
   docblock of `error() &&` already uses.
+- 2026-11-30: decided, and carried out on `specgen-0.58`. `unex` is in
+  scope wherever it is needed: all three classes declare
+  `unexpected<E> unex`, in the headers and in `expected-new.tex`, and the
+  draft names an exposition-only member inside `decltype` in the same
+  positions, as `decltype(std::move(val))`. In the code the twelve aliases
+  and the two assertions of `value() &&` are in function bodies. The one
+  place `unex_` cannot be named is a leading requires-clause, and those
+  keep `E&&`, which is exact there because each overload has its own. 26
+  places in the docblocks; 22 marked and 1 unmarked in `expected-new.tex`,
+  whose marks in `[expected.expected]` go from 9 / 2 to 20 / 13 and in
+  `[expected.void]` from 7 / 0 to 18 / 11. Tests added for the guarantee;
+  1258 pass. 105 notes, unchanged. Left: the same-type move constructor
+  and assignment still read `std::move(rhs.error())`, under the rebinding
+  paragraph; and D4280's prose does not yet say why its wording marks
+  these 22 places.
 
 ### specgen-pin
 
