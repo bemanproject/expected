@@ -14,16 +14,12 @@ namespace std {
     constexpr unexpected(const unexpected&) = default;
     constexpr unexpected(unexpected&&) = default;
 
-    template<class Err = E>
-    constexpr explicit unexpected(Err&& e) noexcept(is_nothrow_constructible_v<E, Err>);
+    template<class Err = E> constexpr explicit unexpected(Err&& e);
 
-    template<class... Args>
-    constexpr explicit unexpected(in_place_t, Args&&... args) noexcept(
-        is_nothrow_constructible_v<E, Args...>);
+    template<class... Args> constexpr explicit unexpected(in_place_t, Args&&... args);
 
     template<class U, class... Args>
-    constexpr explicit unexpected(in_place_t, initializer_list<U> il, Args&&... args) noexcept(
-        is_nothrow_constructible_v<E, initializer_list<U>&, Args...>);
+    constexpr explicit unexpected(in_place_t, initializer_list<U> il, Args&&... args);
 
     constexpr unexpected& operator=(const unexpected&) = default;
     constexpr unexpected& operator=(unexpected&&) = default;
@@ -56,7 +52,7 @@ A program that instantiates the definition of \tcode{unexpected} for a non-objec
 \indexlibraryctor{unexpected}%
 \begin{itemdecl}
 template<class Err = E>
-  constexpr explicit unexpected(Err&& e) noexcept(is_nothrow_constructible_v<E, Err>);
+  constexpr explicit unexpected(Err&& e);
 \end{itemdecl}
 
 \begin{itemdescr}
@@ -80,8 +76,7 @@ Any exception thrown by the initialization of \exposid{unex}.
 \indexlibraryctor{unexpected}%
 \begin{itemdecl}
 template<class... Args>
-  constexpr explicit unexpected(in_place_t,
-                                Args&&... args) noexcept(is_nothrow_constructible_v<E, Args...>);
+  constexpr explicit unexpected(in_place_t, Args&&... args);
 \end{itemdecl}
 
 \begin{itemdescr}
@@ -101,8 +96,7 @@ Any exception thrown by the initialization of \exposid{unex}.
 \indexlibraryctor{unexpected}%
 \begin{itemdecl}
 template<class U, class... Args>
-  constexpr explicit unexpected(in_place_t, initializer_list<U> il, Args&&... args) noexcept(
-      is_nothrow_constructible_v<E, initializer_list<U>&, Args...>);
+  constexpr explicit unexpected(in_place_t, initializer_list<U> il, Args&&... args);
 \end{itemdecl}
 
 \begin{itemdescr}

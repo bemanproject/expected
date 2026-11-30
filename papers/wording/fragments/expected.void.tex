@@ -20,7 +20,7 @@ namespace std {
 
     constexpr expected() noexcept;
 
-    constexpr expected(const expected& rhs) noexcept(is_nothrow_copy_constructible_v<E>);
+    constexpr expected(const expected& rhs);
 
     constexpr expected(expected&& rhs) noexcept(is_nothrow_move_constructible_v<E>);
 
@@ -76,8 +76,7 @@ namespace std {
 
     // \ref{expected.void.assign}, assignment
 
-    constexpr expected& operator=(const expected& rhs) noexcept(
-        is_nothrow_copy_constructible_v<E> && is_nothrow_copy_assignable_v<E>);
+    constexpr expected& operator=(const expected& rhs);
 
     constexpr expected& operator=(expected&& rhs) noexcept(@\seebelow@);
 
@@ -191,7 +190,7 @@ constexpr expected() noexcept;
 
 \indexlibraryctor{expected}%
 \begin{itemdecl}
-constexpr expected(const expected& rhs) noexcept(is_nothrow_copy_constructible_v<E>);
+constexpr expected(const expected& rhs);
 \end{itemdecl}
 
 \begin{itemdescr}
@@ -475,8 +474,7 @@ If \tcode{is_trivially_destructible_v<E>} is \tcode{true}, then this destructor 
 
 \indexlibrarymember{operator=}{expected}%
 \begin{itemdecl}
-constexpr expected& operator=(const expected& rhs) noexcept(is_nothrow_copy_constructible_v<E> &&
-                                                            is_nothrow_copy_assignable_v<E>);
+constexpr expected& operator=(const expected& rhs);
 \end{itemdecl}
 
 \begin{itemdescr}

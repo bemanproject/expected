@@ -647,6 +647,7 @@ class expected {
 
 // \rSec3[expected.object.cons]{Constructors}
 
+//! \omit noexcept
 //! \effects Value-initializes `val`.
 //! \ensures `has_value()` is `true`.
 //! \throws Any exception thrown by the initialization of `val`.
@@ -657,6 +658,7 @@ constexpr expected<T, E>::expected() noexcept(std::is_nothrow_default_constructi
     std::construct_at(std::addressof(val_));
 }
 
+//! \omit noexcept
 //! \constraints
 //! \effects If `rhs.has_value()` is `true`, direct-non-list-initializes
 //! `val` with `*rhs`. Otherwise, direct-non-list-initializes `unex` with
@@ -931,6 +933,7 @@ constexpr expected<T, E>::~expected()
 // =============================================================================
 // \rSec3[expected.object.assign]{Assignment}
 
+//! \omit noexcept
 //! \constraints
 //! \effects If `this->has_value() && rhs.has_value()`, equivalent to `val
 //! = *rhs`. Otherwise, if `this->has_value()`, equivalent to
@@ -2277,6 +2280,7 @@ constexpr expected<void, E>::expected() noexcept : has_val_(true), void_() {}
 template <class E>
 constexpr expected<void, E>::expected(std::in_place_t) noexcept : has_val_(true), void_() {}
 
+//! \omit noexcept
 //! \constraints
 //! \effects If `rhs.has_value()` is `false`, direct-non-list-initializes
 //! `unex` with `rhs.error()`.
@@ -2468,6 +2472,7 @@ constexpr expected<void, E>::~expected()
 // =============================================================================
 // \rSec3[expected.void.assign]{Assignment}
 
+//! \omit noexcept
 //! \constraints
 //! \effects If `this->has_value() && rhs.has_value()`, no effects.
 //! Otherwise, if `this->has_value()`, equivalent to:

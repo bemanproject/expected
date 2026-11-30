@@ -64,12 +64,18 @@ class bad_expected_access;
 template <>
 class bad_expected_access<void> : public std::exception {
   protected:
-    BEMAN_EXPECTED_CONSTEXPR_EXCEPTION bad_expected_access() noexcept                                      = default;
-    BEMAN_EXPECTED_CONSTEXPR_EXCEPTION bad_expected_access(const bad_expected_access&) noexcept            = default;
-    BEMAN_EXPECTED_CONSTEXPR_EXCEPTION bad_expected_access(bad_expected_access&&) noexcept                 = default;
+    //! \omit default
+    BEMAN_EXPECTED_CONSTEXPR_EXCEPTION bad_expected_access() noexcept = default;
+    //! \omit default
+    BEMAN_EXPECTED_CONSTEXPR_EXCEPTION bad_expected_access(const bad_expected_access&) noexcept = default;
+    //! \omit default
+    BEMAN_EXPECTED_CONSTEXPR_EXCEPTION bad_expected_access(bad_expected_access&&) noexcept = default;
+    //! \omit default
     BEMAN_EXPECTED_CONSTEXPR_EXCEPTION bad_expected_access& operator=(const bad_expected_access&) noexcept = default;
-    BEMAN_EXPECTED_CONSTEXPR_EXCEPTION bad_expected_access& operator=(bad_expected_access&&) noexcept      = default;
-    BEMAN_EXPECTED_CONSTEXPR_EXCEPTION ~bad_expected_access()                                              = default;
+    //! \omit default
+    BEMAN_EXPECTED_CONSTEXPR_EXCEPTION bad_expected_access& operator=(bad_expected_access&&) noexcept = default;
+    //! \omit default
+    BEMAN_EXPECTED_CONSTEXPR_EXCEPTION ~bad_expected_access() = default;
 
   public:
     BEMAN_EXPECTED_CONSTEXPR_EXCEPTION const char* what() const noexcept override;

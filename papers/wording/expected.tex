@@ -65,16 +65,12 @@ namespace std {
     constexpr unexpected(const unexpected&) = default;
     constexpr unexpected(unexpected&&) = default;
 
-    template<class Err = E>
-    constexpr explicit unexpected(Err&& e) noexcept(is_nothrow_constructible_v<E, Err>);
+    template<class Err = E> constexpr explicit unexpected(Err&& e);
 
-    template<class... Args>
-    constexpr explicit unexpected(in_place_t, Args&&... args) noexcept(
-        is_nothrow_constructible_v<E, Args...>);
+    template<class... Args> constexpr explicit unexpected(in_place_t, Args&&... args);
 
     template<class U, class... Args>
-    constexpr explicit unexpected(in_place_t, initializer_list<U> il, Args&&... args) noexcept(
-        is_nothrow_constructible_v<E, initializer_list<U>&, Args...>);
+    constexpr explicit unexpected(in_place_t, initializer_list<U> il, Args&&... args);
 
     constexpr unexpected& operator=(const unexpected&) = default;
     constexpr unexpected& operator=(unexpected&&) = default;
@@ -107,7 +103,7 @@ A program that instantiates the definition of \tcode{unexpected} for a non-objec
 \indexlibraryctor{unexpected}%
 \begin{itemdecl}
 template<class Err = E>
-  constexpr explicit unexpected(Err&& e) noexcept(is_nothrow_constructible_v<E, Err>);
+  constexpr explicit unexpected(Err&& e);
 \end{itemdecl}
 
 \begin{itemdescr}
@@ -131,8 +127,7 @@ Any exception thrown by the initialization of \exposid{unex}.
 \indexlibraryctor{unexpected}%
 \begin{itemdecl}
 template<class... Args>
-  constexpr explicit unexpected(in_place_t,
-                                Args&&... args) noexcept(is_nothrow_constructible_v<E, Args...>);
+  constexpr explicit unexpected(in_place_t, Args&&... args);
 \end{itemdecl}
 
 \begin{itemdescr}
@@ -152,8 +147,7 @@ Any exception thrown by the initialization of \exposid{unex}.
 \indexlibraryctor{unexpected}%
 \begin{itemdecl}
 template<class U, class... Args>
-  constexpr explicit unexpected(in_place_t, initializer_list<U> il, Args&&... args) noexcept(
-      is_nothrow_constructible_v<E, initializer_list<U>&, Args...>);
+  constexpr explicit unexpected(in_place_t, initializer_list<U> il, Args&&... args);
 \end{itemdecl}
 
 \begin{itemdescr}
@@ -454,16 +448,14 @@ namespace std {
   template<>
   class @\libglobal{bad_expected_access}@<void> : public exception {
   protected:
-    constexpr bad_expected_access() noexcept = default;
-    constexpr bad_expected_access(const bad_expected_access&) noexcept =
-        default;
-    constexpr bad_expected_access(bad_expected_access&&) noexcept =
-        default;
+    constexpr bad_expected_access() noexcept;
+    constexpr bad_expected_access(const bad_expected_access&) noexcept;
+    constexpr bad_expected_access(bad_expected_access&&) noexcept;
     constexpr bad_expected_access& operator=(
-        const bad_expected_access&) noexcept = default;
+        const bad_expected_access&) noexcept;
     constexpr bad_expected_access& operator=(
-        bad_expected_access&&) noexcept = default;
-    constexpr ~bad_expected_access() = default;
+        bad_expected_access&&) noexcept;
+    constexpr ~bad_expected_access();
 
   public:
     constexpr const char* what() const noexcept override;
@@ -502,10 +494,9 @@ namespace std {
 
     // \ref{expected.object.cons}, constructors
 
-    constexpr expected() noexcept(is_nothrow_default_constructible_v<T>);
+    constexpr expected();
 
-    constexpr expected(const expected& rhs) noexcept(is_nothrow_copy_constructible_v<T> &&
-                                                     is_nothrow_copy_constructible_v<E>);
+    constexpr expected(const expected& rhs);
 
     constexpr expected(expected&& rhs) noexcept(@\seebelow@);
 
@@ -563,9 +554,7 @@ namespace std {
 
     // \ref{expected.object.assign}, assignment
 
-    constexpr expected& operator=(const expected& rhs) noexcept(
-        is_nothrow_copy_constructible_v<T> && is_nothrow_copy_assignable_v<T> &&
-        is_nothrow_copy_constructible_v<E> && is_nothrow_copy_assignable_v<E>);
+    constexpr expected& operator=(const expected& rhs);
 
     constexpr expected& operator=(expected&& rhs) noexcept(@\seebelow@);
 
@@ -686,7 +675,7 @@ When \tcode{T} is not \cv{} \tcode{void}, it shall meet the \oldconcept{Destruct
 
 \indexlibraryctor{expected}%
 \begin{itemdecl}
-constexpr expected() noexcept(is_nothrow_default_constructible_v<T>);
+constexpr expected();
 \end{itemdecl}
 
 \begin{itemdescr}
@@ -709,8 +698,7 @@ Any exception thrown by the initialization of \exposid{val}.
 
 \indexlibraryctor{expected}%
 \begin{itemdecl}
-constexpr expected(const expected& rhs) noexcept(is_nothrow_copy_constructible_v<T> &&
-                                                 is_nothrow_copy_constructible_v<E>);
+constexpr expected(const expected& rhs);
 \end{itemdecl}
 
 \begin{itemdescr}
@@ -1062,10 +1050,7 @@ If \tcode{is_trivially_destructible_v<T>} is \tcode{true}, and \tcode{is_trivial
 
 \indexlibrarymember{operator=}{expected}%
 \begin{itemdecl}
-constexpr expected& operator=(const expected& rhs) noexcept(is_nothrow_copy_constructible_v<T> &&
-                                                            is_nothrow_copy_assignable_v<T> &&
-                                                            is_nothrow_copy_constructible_v<E> &&
-                                                            is_nothrow_copy_assignable_v<E>);
+constexpr expected& operator=(const expected& rhs);
 \end{itemdecl}
 
 \begin{itemdescr}
@@ -1765,7 +1750,7 @@ namespace std {
 
     constexpr expected() noexcept;
 
-    constexpr expected(const expected& rhs) noexcept(is_nothrow_copy_constructible_v<E>);
+    constexpr expected(const expected& rhs);
 
     constexpr expected(expected&& rhs) noexcept(is_nothrow_move_constructible_v<E>);
 
@@ -1821,8 +1806,7 @@ namespace std {
 
     // \ref{expected.void.assign}, assignment
 
-    constexpr expected& operator=(const expected& rhs) noexcept(
-        is_nothrow_copy_constructible_v<E> && is_nothrow_copy_assignable_v<E>);
+    constexpr expected& operator=(const expected& rhs);
 
     constexpr expected& operator=(expected&& rhs) noexcept(@\seebelow@);
 
@@ -1936,7 +1920,7 @@ constexpr expected() noexcept;
 
 \indexlibraryctor{expected}%
 \begin{itemdecl}
-constexpr expected(const expected& rhs) noexcept(is_nothrow_copy_constructible_v<E>);
+constexpr expected(const expected& rhs);
 \end{itemdecl}
 
 \begin{itemdescr}
@@ -2220,8 +2204,7 @@ If \tcode{is_trivially_destructible_v<E>} is \tcode{true}, then this destructor 
 
 \indexlibrarymember{operator=}{expected}%
 \begin{itemdecl}
-constexpr expected& operator=(const expected& rhs) noexcept(is_nothrow_copy_constructible_v<E> &&
-                                                            is_nothrow_copy_assignable_v<E>);
+constexpr expected& operator=(const expected& rhs);
 \end{itemdecl}
 
 \begin{itemdescr}
