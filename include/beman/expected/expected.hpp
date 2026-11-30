@@ -1472,6 +1472,8 @@ constexpr T expected<T, E>::value_or(U&& def) && {
     return static_cast<T>(std::forward<U>(def));
 }
 
+//! \constraints `is_copy_constructible_v<error_value_type>` is `true` and
+//! `is_convertible_v<G, error_value_type>` is `true`.
 //! \mandates `is_copy_constructible_v<error_value_type>` is `true` and
 //! `is_convertible_v<G, error_value_type>` is `true`.
 //! \returns `std::forward<G>(def)` if `has_value()` is `true`, `error()`
@@ -1486,6 +1488,8 @@ constexpr typename expected<T, E>::error_value_type expected<T, E>::error_or(G&&
     return static_cast<error_value_type>(std::forward<G>(def));
 }
 
+//! \constraints `is_move_constructible_v<error_value_type>` is `true` and
+//! `is_convertible_v<G, error_value_type>` is `true`.
 //! \mandates `is_move_constructible_v<error_value_type>` is `true` and
 //! `is_convertible_v<G, error_value_type>` is `true`.
 //! \returns `std::forward<G>(def)` if `has_value()` is `true`,

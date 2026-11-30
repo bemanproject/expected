@@ -1459,7 +1459,7 @@ template<class G = @\exposid{error-value-type}@>
 \begin{itemdescr}
 \pnum
 \constraints
-\tcode{is_copy_constructible_v<typename expected<T, E>::error_value_type>} is \tcode{true} and \tcode{is_convertible_v<G, typename expected<T, E>::error_value_type>} is \tcode{true}.
+\tcode{is_copy_constructible_v<\exposid{error-value-type}>} is \tcode{true} and \tcode{is_convertible_v<G, \exposid{error-value-type}>} is \tcode{true}.
 
 \pnum
 \mandates
@@ -1479,7 +1479,7 @@ template<class G = @\exposid{error-value-type}@>
 \begin{itemdescr}
 \pnum
 \constraints
-\tcode{is_move_constructible_v<typename expected<T, E>::error_value_type>} is \tcode{true} and \tcode{is_convertible_v<G, typename expected<T, E>::error_value_type>} is \tcode{true}.
+\tcode{is_move_constructible_v<\exposid{error-value-type}>} is \tcode{true} and \tcode{is_convertible_v<G, \exposid{error-value-type}>} is \tcode{true}.
 
 \pnum
 \mandates
