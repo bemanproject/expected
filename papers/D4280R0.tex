@@ -578,6 +578,14 @@ For \tcode{expected<void, E\&>} there is no value, so \tcode{value_or} is
 the reason instead of leaving the reader to infer it from ``no member named
 \tcode{value_or}.''
 
+\section{A referent is a non-array object type}
+
+\tcode{optional<T\&>} admits a referent that is an array or a function, and \cite{LWG4304} adjusted its \tcode{value_or} so that such an \tcode{optional} is well-formed even though it cannot return its referent by value.
+This paper does not rewrite \tcode{expected} to pick that up.
+The referent of \tcode{expected<T\&, E>}, and of a reference \tcode{E}, is an object type that is not an array, in line with what \tcode{expected} already requires of a value \tcode{T}.
+Admitting the rest would mean reworking \tcode{value_or} and \tcode{error_or}, which return by value, and \tcode{value()}, whose exception carries a copy of the error.
+That is not taken on here without explicit direction to do so.
+
 \section{No default constructor, no in-place value, \tcode{emplace} rebinds}
 
 An engaged \tcode{expected<T\&, E>} must hold a real reference; there is no null
@@ -597,13 +605,21 @@ not make the borrowed object an rvalue. The four ref-qualified overloads are
 kept for parity with the primary template even though, for a reference, they do
 the same work.
 
-\section{Shallow conversions must not steal}
+A callable that returns an lvalue reference gives a reference result: \tcode{transform} returns \tcode{expected<U\&, E>} and \tcode{transform_error} returns \tcode{expected<T, G\&>}, each referring to the object the callable returned.
+This follows \tcode{optional}, whose \tcode{transform} returns \tcode{optional<U\&>} in the same case \cite{P2988R12}.
+A result that is an rvalue reference is ill-formed.
 
-Converting a reference-holding \tcode{expected} to a value-holding one copies
-the referent; it never moves out of it, even from an rvalue source.
-\tcode{std::move} on an \tcode{expected<T\&, E>} moves the handle --- a pointer
---- not the object it points at. This is the \tcode{boost::optional<T\&>}
-pitfall, stated as a guarantee callers may rely on:
+Such a result can dangle.
+A callable can return a reference into the value or the error of an rvalue \tcode{expected}, or to anything else that does not outlive the result.
+That is a property of the callable, and neither \tcode{expected} nor \tcode{optional} can detect it.
+The same question was debated for \tcode{optional}, and the conclusion is the same here: the possibility of misuse does not warrant withholding the capability.
+
+\section{An rvalue \tcode{expected} must not let its referent be stolen}
+
+Converting a reference-holding \tcode{expected}, whether the reference is in the value or the error position, to a value-holding one copies the referent; it never moves out of it, even from an rvalue source.
+Calling \tcode{std::move} on such an \tcode{expected} moves the handle --- a pointer --- not the object it points at.
+Moving out of the referent is the \tcode{boost::optional<T\&>} pitfall.
+Here the copy is guaranteed:
 
 \begin{minted}[fontsize=\small]{c++}
 std::string s = "bar";
@@ -611,11 +627,14 @@ std::expected<std::string&, int> r{s};
 std::expected<std::string, int> v{std::move(r)};   // copies; s == "bar" afterwards
 \end{minted}
 
-The internal rule that secures this is move-the-wrapper-then-access. For
-example, use \tcode{*std::move(r)} or \tcode{std::move(r).error()}. Never use
-access-then-move: \tcode{std::move(*r)} would force an rvalue onto a reference
-the wrapper does not own, and steal from the caller's object. Because it is a
-guarantee and not merely an implementation habit, it belongs in the design.
+The internal rule that secures this is move-the-wrapper-then-access.
+For example, use \tcode{*std::move(r)} or \tcode{std::move(r).error()}.
+Never use access-then-move: \tcode{std::move(*r)} would create an rvalue reference to an object the wrapper does not own, making it possible to steal from the object the \tcode{expected} refers to.
+Because it is a guarantee and not merely an implementation habit, it belongs in the design.
+
+The current wording spells the error of an rvalue \tcode{expected} as \tcode{std::move(error())}, which is access-then-move.
+That was harmless while \tcode{E} could not be a reference.
+The proposed wording replaces it with \tcode{std::move(unex).error()}, moving the exposition-only member, in \tcode{value}, \tcode{error_or}, and the monadic operations: the same type for an object \tcode{E}, and an lvalue for a reference \tcode{E}.
 
 \section{Deleted functions carry messages}
 
