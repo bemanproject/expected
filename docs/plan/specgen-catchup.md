@@ -25,7 +25,12 @@ done as far as it can go. What is left of it waits on
 [reference-error-overloads](#reference-error-overloads) and on specgen, and
 [validation-findings](#validation-findings) and
 [exposition-helpers](#exposition-helpers) wait with it.
-[macro-specifiers](#macro-specifiers) waits on specgen#377.
+On the branch `specgen-0.58` (from `upstream/main` at `54bd02e`, 2026-11-30):
+the wording regenerated with specgen 0.58.0, and
+[macro-specifiers](#macro-specifiers) and
+[implementation-extras](#implementation-extras) done, now that every
+specgen request this plan waited on is closed. What else that unblocks is
+in the [specgen-pin](#specgen-pin) Log entry for the day.
 
 ---
 
@@ -505,6 +510,13 @@ prevents: that is
 stage waits for it. Check: the macro appears 0 times in the wording, and
 `[expected.bad.void]` is left with the `= default` marks alone.
 
+Done on `specgen-0.58` (2026-11-30), with specgen 0.58.0: `SPECGEN_CLANG_ARGS`
+defines `__cpp_lib_constexpr_exceptions=202502L`, as
+[macro-expansion-args](#macro-expansion-args) recommends, and the header is
+unchanged. The macro appears 0 times; against the draft at n5054,
+`[expected.bad.void]` is 8 / 0, the `= default`s, and `[expected.bad]` 1 / 0,
+the parameter name.
+
 ### Stage 8 — <a id="member-routing"></a>[member-routing](#member-routing)
 
 Replace the banner comments with `// \ref{stable.name}, title` group
@@ -584,6 +596,14 @@ Not done, and why:
 - [draft-text-copies](#draft-text-copies), until the synopses of
   `bad_expected_access` match the draft's, which waits on specgen#377 and
   specgen#385.
+
+2026-11-30, with specgen 0.58.0: the deduction guide is in `unexpected`'s
+synopsis (specgen#384) and "Assignment rebinds" opens `[expected.ref.assign]`
+(specgen#383), with no change to the headers. specgen#385 covers the
+`noexcept` and `= default` cases, done under
+[implementation-extras](#implementation-extras); a parameter name in the
+synopsis has no marker yet. `[expected.bad.void]`'s synopsis is now the
+draft's, so its copy in [draft-text-copies](#draft-text-copies) can go.
 
 ### Stage 10 — <a id="class-prose"></a>[class-prose](#class-prose)
 
@@ -967,6 +987,14 @@ spelling, of the kind specgen#282 settled for `= delete`.
   constructors and copy assignment operators of the three `expected`
   classes, which the library declares `noexcept(...)` and the draft does
   not. Nothing is changed in the headers until specgen has a marker.
+- 2026-11-30: specgen#385 gave `\omit noexcept` and `\omit default`. On
+  `specgen-0.58`, `\omit noexcept` on `unexpected`'s three constructors,
+  `expected<T, E>`'s default constructor, and the copy constructors and copy
+  assignment operators of `expected<T, E>` and `expected<void, E>`;
+  `\omit default` on `bad_expected_access<void>`'s six special members.
+  `[expected.bad.void]` has no marks against n5054, and
+  `[expected.unexpected]` is 10 / 3, from 16 / 7. The parameter name has
+  no marker; it is the third case of specgen#385, which closed without it.
 
 ### macro-expansion-args
 
@@ -986,6 +1014,10 @@ what the option is for.
 **Log.**
 - 2026-11-19: opened. With the define and the `#undef` removed, on scratch,
   the macro appears 0 times and `constexpr` stands in its place.
+- 2026-11-30: specgen#377 reads the `#undef`ed macro, so the define alone
+  does it. Carried out on `specgen-0.58` for
+  [macro-specifiers](#macro-specifiers), as recommended; still OPEN for the
+  ruling.
 
 ### unchanged-wording-source
 
@@ -1163,6 +1195,30 @@ headers by design, deferring to the primary template, and that belongs to
 **Log.**
 - 2026-11-19: opened, in carrying out [synopsis-shape](#synopsis-shape).
 
+### derived-let
+
+**Question.** The monadic operations name a type `U` or `G`. Now that
+specgen derives the draft's leading "Let `U` be ..." from the body's
+alias, how do the docblocks and the alias divide the work?
+**Status.** OPEN
+**Recommendation.** The alias is spelled as the draft binds it, with
+`decltype((val_))` and `decltype(std::move(val_))` (`error()` for `G`), and
+the derived paragraph is the binding. The authored *Mandates* name `U` in the
+draft's words, and the trailing "where `U` is ..." in *Effects* goes.
+**Why.** The 21 derived paragraphs say each binding a second time beside the
+docblock's own. And the alias is read from one overload: for the `&` and
+`const&` pair it says `invoke_result_t<F, T&>`, which is wrong for `const&`.
+`decltype((val_))` is the same type in each body and is the draft's text.
+Using `U` in *Mandates* also lets `--validate` match the authored
+`is_same_v` conjunct with the derived one.
+**Log.**
+- 2026-11-30: opened. Tried on the lvalue `and_then` of the primary template
+  on `specgen-0.58`: the item reads as `[expected.object.monadic]` does but
+  for the equivalent-to code block, one note fewer, and the tests pass. The
+  other 20 are left. In `[expected.ref.monadic]` the paper is the only text,
+  and `val_` is a `T*` there, so the binding is `decltype(*val_)` or `T&`,
+  which is the same type for every overload.
+
 ### specgen-pin
 
 **Question.** How is the specgen version fixed and recorded?
@@ -1181,6 +1237,22 @@ the availability test in the makefile, and the pin are revisited then.
   status changed: a specgen from 0.44.0 on fails `make wording` on the
   headers on `main`, where an older one succeeds. The cost of having no pin
   is now a build that works or not by which specgen is on `PATH`.
+- 2026-11-30: 0.58.0 (`0d034bc`) installed from the release archive. The
+  checked-in wording on `upstream/main` (`54bd02e`) no longer matched any
+  current specgen's render, so `make wording-check` failed there; nothing
+  runs it in CI. Regenerated (branch `specgen-0.58`). `--validate` gives
+  the same 107 notes as 0.56.2. What moved: code wraps at the draft's 97
+  columns (specgen#446), and a synopsis puts a short template head on its
+  declaration's line, as the draft sometimes does; the macro, deduction
+  guide and section-prose fixes above; and 21 derived "Let" paragraphs
+  (specgen#442), the subject of [derived-let](#derived-let). Two defects
+  found, each with a scratch reproduction, not yet filed: a qualified
+  exposition-only name, `typename expected<T, E>::error_value_type`, in a
+  derived *Constraints* is shown as source, worked around with an authored
+  `\constraints` on the primary's two `error_or`; and code is wrapped by its
+  width before a specifier macro is removed, so
+  `operator=(const bad_expected_access&) noexcept;` breaks at 80 columns
+  rendered.
 
 ## Requests to specgen
 
