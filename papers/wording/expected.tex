@@ -73,10 +73,8 @@ namespace std {
         is_nothrow_constructible_v<E, Args...>);
 
     template<class U, class... Args>
-    constexpr explicit unexpected(
-        in_place_t, initializer_list<U> il,
-        Args&&... args) noexcept(is_nothrow_constructible_v<E, initializer_list<U>&,
-                                                            Args...>);
+    constexpr explicit unexpected(in_place_t, initializer_list<U> il, Args&&... args) noexcept(
+        is_nothrow_constructible_v<E, initializer_list<U>&, Args...>);
 
     constexpr unexpected& operator=(const unexpected&) = default;
     constexpr unexpected& operator=(unexpected&&) = default;
@@ -91,18 +89,18 @@ namespace std {
     template<class E2>
     friend constexpr bool operator==(const unexpected& x, const unexpected<E2>& y);
 
-    friend constexpr void swap(unexpected& x,
-                               unexpected& y) noexcept(noexcept(x.swap(y)));
+    friend constexpr void swap(unexpected& x, unexpected& y) noexcept(noexcept(x.swap(y)));
 
   private:
     E @\exposid{unex}@; // \expos
   };
+
+  template<class E> unexpected(E) -> unexpected<E>;
 }
 \end{codeblock}
 
 \pnum
 A program that instantiates the definition of \tcode{unexpected} for a non-object type other than an lvalue reference type, an array type, a specialization of \tcode{unexpected}, or a cv-qualified type is ill-formed.
-
 
 \rSec3[expected.un.cons]{Constructors}
 
@@ -133,7 +131,8 @@ Any exception thrown by the initialization of \exposid{unex}.
 \indexlibraryctor{unexpected}%
 \begin{itemdecl}
 template<class... Args>
-  constexpr explicit unexpected(in_place_t, Args&&... args) noexcept(is_nothrow_constructible_v<E, Args...>);
+  constexpr explicit unexpected(in_place_t,
+                                Args&&... args) noexcept(is_nothrow_constructible_v<E, Args...>);
 \end{itemdecl}
 
 \begin{itemdescr}
@@ -153,8 +152,8 @@ Any exception thrown by the initialization of \exposid{unex}.
 \indexlibraryctor{unexpected}%
 \begin{itemdecl}
 template<class U, class... Args>
-  constexpr explicit unexpected(in_place_t, initializer_list<U> il,
-                                Args&&... args) noexcept(is_nothrow_constructible_v<E, initializer_list<U>&, Args...>);
+  constexpr explicit unexpected(in_place_t, initializer_list<U> il, Args&&... args) noexcept(
+      is_nothrow_constructible_v<E, initializer_list<U>&, Args...>);
 \end{itemdecl}
 
 \begin{itemdescr}
@@ -285,7 +284,6 @@ An object of type \tcode{unexpected<E\&>} holds a pointer to an object of type \
 \pnum
 A program that instantiates the definition of \tcode{unexpected<E\&>} for a referenced type that is not an object type, an array type, or a specialization of \tcode{unexpected} is ill-formed. Unlike the primary template, \tcode{E} may be a cv-qualified type.
 
-
 \indexlibraryctor{unexpected}%
 \begin{itemdecl}
 template<class G = E>
@@ -387,8 +385,8 @@ namespace std {
   template<class E>
   class @\libglobal{bad_expected_access}@ : public bad_expected_access<void> {
   public:
-    BEMAN_EXPECTED_CONSTEXPR_EXCEPTION explicit bad_expected_access(E e);
-    BEMAN_EXPECTED_CONSTEXPR_EXCEPTION const char* what() const noexcept override;
+    explicit bad_expected_access(E e);
+    const char* what() const noexcept override;
     constexpr E& error() & noexcept;
     constexpr const E& error() const& noexcept;
     constexpr E&& error() && noexcept;
@@ -456,19 +454,19 @@ namespace std {
   template<>
   class @\libglobal{bad_expected_access}@<void> : public exception {
   protected:
-    BEMAN_EXPECTED_CONSTEXPR_EXCEPTION bad_expected_access() noexcept = default;
-    BEMAN_EXPECTED_CONSTEXPR_EXCEPTION bad_expected_access(
+    bad_expected_access() noexcept = default;
+    bad_expected_access(const bad_expected_access&) noexcept =
+        default;
+    bad_expected_access(bad_expected_access&&) noexcept =
+        default;
+    bad_expected_access& operator=(
         const bad_expected_access&) noexcept = default;
-    BEMAN_EXPECTED_CONSTEXPR_EXCEPTION bad_expected_access(
+    bad_expected_access& operator=(
         bad_expected_access&&) noexcept = default;
-    BEMAN_EXPECTED_CONSTEXPR_EXCEPTION bad_expected_access& operator=(
-        const bad_expected_access&) noexcept = default;
-    BEMAN_EXPECTED_CONSTEXPR_EXCEPTION bad_expected_access& operator=(
-        bad_expected_access&&) noexcept = default;
-    BEMAN_EXPECTED_CONSTEXPR_EXCEPTION ~bad_expected_access() = default;
+    ~bad_expected_access() = default;
 
   public:
-    BEMAN_EXPECTED_CONSTEXPR_EXCEPTION const char* what() const noexcept override;
+    const char* what() const noexcept override;
   };
 }
 \end{codeblock}
@@ -506,22 +504,18 @@ namespace std {
 
     constexpr expected() noexcept(is_nothrow_default_constructible_v<T>);
 
-    constexpr expected(const expected& rhs) noexcept(
-        is_nothrow_copy_constructible_v<T> && is_nothrow_copy_constructible_v<E>);
+    constexpr expected(const expected& rhs) noexcept(is_nothrow_copy_constructible_v<T> &&
+                                                     is_nothrow_copy_constructible_v<E>);
 
     constexpr expected(expected&& rhs) noexcept(@\seebelow@);
 
-    template<class U, class G>
-    constexpr explicit(@\seebelow@) expected(const expected<U, G>& rhs);
+    template<class U, class G> constexpr explicit(@\seebelow@) expected(const expected<U, G>& rhs);
 
-    template<class U, class G>
-    constexpr explicit(@\seebelow@) expected(expected<U, G>&& rhs);
+    template<class U, class G> constexpr explicit(@\seebelow@) expected(expected<U, G>&& rhs);
 
-    template<class U, class G>
-    constexpr explicit(@\seebelow@) expected(const expected<U, G>& rhs);
+    template<class U, class G> constexpr explicit(@\seebelow@) expected(const expected<U, G>& rhs);
 
-    template<class U, class G>
-    constexpr explicit(@\seebelow@) expected(expected<U, G>&& rhs);
+    template<class U, class G> constexpr explicit(@\seebelow@) expected(expected<U, G>&& rhs);
 
     template<class U = remove_cv_t<T>>
     constexpr explicit(!is_convertible_v<U, T>) expected(U&& v);
@@ -529,12 +523,10 @@ namespace std {
     template<class G>
     constexpr explicit(!is_convertible_v<const G&, E>) expected(const unexpected<G>& e);
 
-    template<class G>
-    constexpr explicit(!is_convertible_v<G, E>) expected(unexpected<G>&& e);
+    template<class G> constexpr explicit(!is_convertible_v<G, E>) expected(unexpected<G>&& e);
 
     template<class G>
-    constexpr explicit(!is_convertible_v<G, E>)
-        expected(const unexpected<G>& e) noexcept;
+    constexpr explicit(!is_convertible_v<G, E>) expected(const unexpected<G>& e) noexcept;
 
     template<class G>
     constexpr explicit(!is_convertible_v<G, E>) expected(unexpected<G>&& e) noexcept;
@@ -631,11 +623,9 @@ namespace std {
 
     template<class U = remove_cv_t<T>> constexpr T value_or(U&& def) &&;
 
-    template<class G = @\exposid{error-value-type}@>
-    constexpr @\exposid{error-value-type}@ error_or(G&& def) const&;
+    template<class G = @\exposid{error-value-type}@> constexpr @\exposid{error-value-type}@ error_or(G&& def) const&;
 
-    template<class G = @\exposid{error-value-type}@>
-    constexpr @\exposid{error-value-type}@ error_or(G&& def) &&;
+    template<class G = @\exposid{error-value-type}@> constexpr @\exposid{error-value-type}@ error_or(G&& def) &&;
 
     // \ref{expected.object.monadic}, monadic operations
 
@@ -665,8 +655,7 @@ namespace std {
       requires(!is_void_v<T2>)
     friend constexpr bool operator==(const expected& x, const expected<T2, E2>& y);
 
-    template<class T2>
-    friend constexpr bool operator==(const expected& x, const T2& val);
+    template<class T2> friend constexpr bool operator==(const expected& x, const T2& val);
 
     template<class E2>
     friend constexpr bool operator==(const expected& x, const unexpected<E2>& e);
@@ -692,7 +681,6 @@ A type \tcode{T} is a \term{valid value type for \tcode{expected}}, if \tcode{re
 
 \pnum
 When \tcode{T} is not \cv{} \tcode{void}, it shall meet the \oldconcept{Destructible} requirements (\tref{cpp17.destructible}). If \tcode{E} is not an lvalue reference type, \tcode{E} shall meet the \oldconcept{Destructible} requirements.
-
 
 \rSec3[expected.object.cons]{Constructors}
 
@@ -726,7 +714,6 @@ constexpr expected(const expected& rhs) noexcept(is_nothrow_copy_constructible_v
 \end{itemdecl}
 
 \begin{itemdescr}
-
 \pnum
 \effects
 If \tcode{rhs.has_value()} is \tcode{true}, direct-non-list-initializes \exposid{val} with \tcode{*rhs}. Otherwise, direct-non-list-initializes \exposid{unex} with \tcode{rhs.error()}.
@@ -1062,7 +1049,6 @@ constexpr ~expected();
 \end{itemdecl}
 
 \begin{itemdescr}
-
 \pnum
 \effects
 If \tcode{has_value()} is \tcode{true}, destroys \exposid{val}, otherwise destroys \exposid{unex}.
@@ -1083,7 +1069,6 @@ constexpr expected& operator=(const expected& rhs) noexcept(is_nothrow_copy_cons
 \end{itemdecl}
 
 \begin{itemdescr}
-
 \pnum
 \effects
 If \tcode{this->has_value() \&\& rhs.has_value()}, equivalent to \tcode{\exposid{val} = *rhs}. Otherwise, if \tcode{this->has_value()}, equivalent to \tcode{reinit-expected(\exposid{unex}, \exposid{val}, rhs.error())}. Otherwise, if \tcode{rhs.has_value()}, equivalent to \tcode{reinit-expected(\exposid{val}, \exposid{unex}, *rhs)}. Otherwise, equivalent to \tcode{\exposid{unex} = rhs.\exposid{unex}}. Then, if no exception was thrown, equivalent to: \tcode{\exposid{has_val} = rhs.has_value(); return *this;} When \tcode{E} is an lvalue reference type, each of the cases above that initializes or assigns \exposid{unex} rebinds it: \exposid{unex} comes to refer to the same object as \tcode{rhs}'s error. No previously or subsequently referenced object is assigned through.
@@ -1474,7 +1459,7 @@ template<class G = @\exposid{error-value-type}@>
 \begin{itemdescr}
 \pnum
 \constraints
-\tcode{is_copy_constructible_v<typename expected<T, E>::\exposid{error-value-type}>} is \tcode{true} and \tcode{is_convertible_v<G, typename expected<T, E>::\exposid{error-value-type}>} is \tcode{true}.
+\tcode{is_copy_constructible_v<typename expected<T, E>::error_value_type>} is \tcode{true} and \tcode{is_convertible_v<G, typename expected<T, E>::error_value_type>} is \tcode{true}.
 
 \pnum
 \mandates
@@ -1494,7 +1479,7 @@ template<class G = @\exposid{error-value-type}@>
 \begin{itemdescr}
 \pnum
 \constraints
-\tcode{is_move_constructible_v<typename expected<T, E>::\exposid{error-value-type}>} is \tcode{true} and \tcode{is_convertible_v<G, typename expected<T, E>::\exposid{error-value-type}>} is \tcode{true}.
+\tcode{is_move_constructible_v<typename expected<T, E>::error_value_type>} is \tcode{true} and \tcode{is_convertible_v<G, typename expected<T, E>::error_value_type>} is \tcode{true}.
 
 \pnum
 \mandates
@@ -1516,6 +1501,9 @@ template<class F>
 \end{itemdecl}
 
 \begin{itemdescr}
+\pnum
+Let \tcode{U} be \tcode{remove_cvref_t<invoke_result_t<F, T\&>>}.
+
 \pnum
 \constraints
 \tcode{is_constructible_v<E, decltype(error())>} is \tcode{true}.
@@ -1539,6 +1527,9 @@ template<class F>
 
 \begin{itemdescr}
 \pnum
+Let \tcode{U} be \tcode{remove_cvref_t<invoke_result_t<F, T\&\&>>}.
+
+\pnum
 \constraints
 \tcode{is_constructible_v<E, decltype(std::move(error()))>} is \tcode{true}.
 
@@ -1561,6 +1552,9 @@ template<class F>
 
 \begin{itemdescr}
 \pnum
+Let \tcode{G} be \tcode{remove_cvref_t<invoke_result_t<F, E\&>>}.
+
+\pnum
 \constraints
 \tcode{is_constructible_v<T, decltype((\exposid{val}))>} is \tcode{true}.
 
@@ -1582,6 +1576,9 @@ template<class F>
 \end{itemdecl}
 
 \begin{itemdescr}
+\pnum
+Let \tcode{G} be \tcode{remove_cvref_t<invoke_result_t<F, E\&\&>>}.
+
 \pnum
 \constraints
 \tcode{is_constructible_v<T, decltype(std::move(\exposid{val}))>} is \tcode{true}.
@@ -1641,6 +1638,9 @@ template<class F>
 
 \begin{itemdescr}
 \pnum
+Let \tcode{G} be \tcode{remove_cv_t<invoke_result_t<F, E\&>>}.
+
+\pnum
 \constraints
 \tcode{is_constructible_v<T, decltype((\exposid{val}))>} is \tcode{true}.
 
@@ -1667,6 +1667,9 @@ template<class F>
 \end{itemdecl}
 
 \begin{itemdescr}
+\pnum
+Let \tcode{G} be \tcode{remove_cv_t<invoke_result_t<F, E\&\&>>}.
+
 \pnum
 \constraints
 \tcode{is_constructible_v<T, decltype(std::move(\exposid{val}))>} is \tcode{true}.
@@ -1762,14 +1765,12 @@ namespace std {
 
     constexpr expected() noexcept;
 
-    constexpr expected(const expected& rhs) noexcept(
-        is_nothrow_copy_constructible_v<E>);
+    constexpr expected(const expected& rhs) noexcept(is_nothrow_copy_constructible_v<E>);
 
     constexpr expected(expected&& rhs) noexcept(is_nothrow_move_constructible_v<E>);
 
     template<class U, class G>
-    constexpr explicit(!is_convertible_v<const G&, E>)
-        expected(const expected<U, G>& rhs);
+    constexpr explicit(!is_convertible_v<const G&, E>) expected(const expected<U, G>& rhs);
 
     template<class U, class G>
     constexpr explicit(!is_convertible_v<G, E>) expected(expected<U, G>&& rhs);
@@ -1777,12 +1778,10 @@ namespace std {
     template<class G>
     constexpr explicit(!is_convertible_v<const G&, E>) expected(const unexpected<G>& e);
 
-    template<class G>
-    constexpr explicit(!is_convertible_v<G, E>) expected(unexpected<G>&& e);
+    template<class G> constexpr explicit(!is_convertible_v<G, E>) expected(unexpected<G>&& e);
 
     template<class G>
-    constexpr explicit(!is_convertible_v<G, E>)
-        expected(const unexpected<G>& e) noexcept;
+    constexpr explicit(!is_convertible_v<G, E>) expected(const unexpected<G>& e) noexcept;
 
     template<class G>
     constexpr explicit(!is_convertible_v<G, E>) expected(unexpected<G>&& e) noexcept;
@@ -1811,8 +1810,7 @@ namespace std {
     constexpr expected(unexpect_t, initializer_list<U>, Args&&...) = delete;
 
     template<class G>
-    constexpr explicit(!is_convertible_v<G&, E>)
-        expected(const expected<void, G&>& rhs);
+    constexpr explicit(!is_convertible_v<G&, E>) expected(const expected<void, G&>& rhs);
 
     template<class G>
     constexpr explicit(!is_convertible_v<G&, E>) expected(expected<void, G&>&& rhs);
@@ -1865,11 +1863,9 @@ namespace std {
     constexpr const E&& error() const&& noexcept;
     constexpr E&& error() && noexcept;
 
-    template<class G = @\exposid{error-value-type}@>
-    constexpr @\exposid{error-value-type}@ error_or(G&& def) const&;
+    template<class G = @\exposid{error-value-type}@> constexpr @\exposid{error-value-type}@ error_or(G&& def) const&;
 
-    template<class G = @\exposid{error-value-type}@>
-    constexpr @\exposid{error-value-type}@ error_or(G&& def) &&;
+    template<class G = @\exposid{error-value-type}@> constexpr @\exposid{error-value-type}@ error_or(G&& def) &&;
 
     template<class U> constexpr void value_or(U&&) const = delete;
 
@@ -1925,7 +1921,6 @@ A program that instantiates the definition of the template \tcode{expected<T, E>
 \pnum
 If \tcode{E} is not an lvalue reference type, \tcode{E} shall meet the requirements of \oldconcept{Destructible} (\tref{cpp17.destructible}).
 
-
 \rSec3[expected.void.cons]{Constructors}
 
 \indexlibraryctor{expected}%
@@ -1945,7 +1940,6 @@ constexpr expected(const expected& rhs) noexcept(is_nothrow_copy_constructible_v
 \end{itemdecl}
 
 \begin{itemdescr}
-
 \pnum
 \effects
 If \tcode{rhs.has_value()} is \tcode{false}, direct-non-list-initializes \exposid{unex} with \tcode{rhs.error()}.
@@ -2231,7 +2225,6 @@ constexpr expected& operator=(const expected& rhs) noexcept(is_nothrow_copy_cons
 \end{itemdecl}
 
 \begin{itemdescr}
-
 \pnum
 \effects
 If \tcode{this->has_value() \&\& rhs.has_value()}, no effects. Otherwise, if \tcode{this->has_value()}, equivalent to: \tcode{construct_at(addressof(\exposid{unex}), rhs.\exposid{unex}); \exposid{has_val} = false;} Otherwise, if \tcode{rhs.has_value()}, destroys \exposid{unex} and sets \exposid{has_val} to \tcode{true}. Otherwise, equivalent to \tcode{\exposid{unex} = rhs.\exposid{unex}}.
@@ -2546,6 +2539,9 @@ template<class F>
 
 \begin{itemdescr}
 \pnum
+Let \tcode{U} be \tcode{remove_cvref_t<invoke_result_t<F>>}.
+
+\pnum
 \constraints
 \tcode{is_constructible_v<E, decltype(error())>} is \tcode{true}.
 
@@ -2567,6 +2563,9 @@ template<class F>
 \end{itemdecl}
 
 \begin{itemdescr}
+\pnum
+Let \tcode{U} be \tcode{remove_cvref_t<invoke_result_t<F>>}.
+
 \pnum
 \constraints
 \tcode{is_constructible_v<E, decltype(std::move(error()))>} is \tcode{true}.
@@ -2590,6 +2589,9 @@ template<class F>
 
 \begin{itemdescr}
 \pnum
+Let \tcode{G} be \tcode{remove_cvref_t<invoke_result_t<F, E\&>>}.
+
+\pnum
 \mandates
 \tcode{remove_cvref_t<invoke_result_t<F, decltype(error())>>} is a specialization of \tcode{expected} and its \tcode{value_type} is the same type as \tcode{T}.
 
@@ -2607,6 +2609,9 @@ template<class F>
 \end{itemdecl}
 
 \begin{itemdescr}
+\pnum
+Let \tcode{G} be \tcode{remove_cvref_t<invoke_result_t<F, E\&\&>>}.
+
 \pnum
 \mandates
 \tcode{remove_cvref_t<invoke_result_t<F, decltype(std::move(error()))>>} is a specialization of \tcode{expected} and its \tcode{value_type} is the same type as \tcode{T}.
@@ -2670,6 +2675,9 @@ template<class F>
 
 \begin{itemdescr}
 \pnum
+Let \tcode{G} be \tcode{remove_cv_t<invoke_result_t<F, E\&>>}.
+
+\pnum
 \mandates
 \tcode{G} is a valid template argument for \tcode{unexpected} and the declaration \tcode{G g(invoke(std::forward<F>(f), error()));} is well-formed, where \tcode{G} is \tcode{remove_cv_t<invoke_result_t<F, decltype(error())>>}.
 
@@ -2687,6 +2695,9 @@ template<class F>
 \end{itemdecl}
 
 \begin{itemdescr}
+\pnum
+Let \tcode{G} be \tcode{remove_cv_t<invoke_result_t<F, E\&\&>>}.
+
 \pnum
 \mandates
 \tcode{G} is a valid template argument for \tcode{unexpected} and the declaration \tcode{G g(invoke(std::forward<F>(f), std::move(error())));} is well-formed, where \tcode{G} is \tcode{remove_cv_t<invoke_result_t<F, decltype(std::move(error()))>>}.
@@ -2753,37 +2764,30 @@ namespace std {
 
     expected() = delete;
 
-    constexpr expected(const expected& rhs) noexcept(
-        is_nothrow_copy_constructible_v<E>);
+    constexpr expected(const expected& rhs) noexcept(is_nothrow_copy_constructible_v<E>);
 
     constexpr expected(expected&& rhs) noexcept(@\seebelow@);
 
     template<class... Args> constexpr expected(in_place_t, Args&&...) = delete;
 
     template<class U = T>
-    constexpr explicit(@\seebelow@)
-        expected(U&& u) noexcept(is_nothrow_constructible_v<T&, U>);
+    constexpr explicit(@\seebelow@) expected(U&& u) noexcept(is_nothrow_constructible_v<T&, U>);
 
     template<class U> constexpr expected(U&&) = delete;
 
-    template<class U, class G>
-    constexpr explicit(@\seebelow@) expected(const expected<U&, G>& rhs);
+    template<class U, class G> constexpr explicit(@\seebelow@) expected(const expected<U&, G>& rhs);
 
-    template<class U, class G>
-    constexpr explicit(@\seebelow@) expected(expected<U&, G>&& rhs);
+    template<class U, class G> constexpr explicit(@\seebelow@) expected(expected<U&, G>&& rhs);
 
-    template<class U, class G>
-    constexpr explicit(@\seebelow@) expected(const expected<U&, G>& rhs);
+    template<class U, class G> constexpr explicit(@\seebelow@) expected(const expected<U&, G>& rhs);
 
-    template<class U, class G>
-    constexpr explicit(@\seebelow@) expected(expected<U&, G>&& rhs);
+    template<class U, class G> constexpr explicit(@\seebelow@) expected(expected<U&, G>&& rhs);
 
     template<class G> constexpr explicit(@\seebelow@) expected(const unexpected<G>& e);
 
     template<class G> constexpr explicit(@\seebelow@) expected(unexpected<G>&& e);
 
-    template<class G>
-    constexpr explicit(@\seebelow@) expected(const unexpected<G>& e) noexcept;
+    template<class G> constexpr explicit(@\seebelow@) expected(const unexpected<G>& e) noexcept;
 
     template<class G> constexpr explicit(@\seebelow@) expected(unexpected<G>&& e) noexcept;
 
@@ -2861,11 +2865,9 @@ namespace std {
 
     template<class U = remove_cv_t<T>> constexpr remove_cv_t<T> value_or(U&& def) const;
 
-    template<class G = @\exposid{error-value-type}@>
-    constexpr @\exposid{error-value-type}@ error_or(G&& def) const&;
+    template<class G = @\exposid{error-value-type}@> constexpr @\exposid{error-value-type}@ error_or(G&& def) const&;
 
-    template<class G = @\exposid{error-value-type}@>
-    constexpr @\exposid{error-value-type}@ error_or(G&& def) &&;
+    template<class G = @\exposid{error-value-type}@> constexpr @\exposid{error-value-type}@ error_or(G&& def) &&;
 
     // \ref{expected.ref.monadic}, monadic operations
 
@@ -2895,8 +2897,7 @@ namespace std {
       requires(!is_void_v<T2>)
     friend constexpr bool operator==(const expected& x, const expected<T2, E2>& y);
 
-    template<class T2>
-    friend constexpr bool operator==(const expected& x, const T2& val);
+    template<class T2> friend constexpr bool operator==(const expected& x, const T2& val);
 
     template<class E2>
     friend constexpr bool operator==(const expected& x, const unexpected<E2>& e);
@@ -2923,7 +2924,6 @@ A program that instantiates the definition of \tcode{expected<T\&, E>} with a ty
 \pnum
 \tcode{T} shall be an object type that is not an array type, \tcode{in_place_t}, \tcode{unexpect_t}, or a specialization of \tcode{unexpected}. If \tcode{E} is not an lvalue reference type, \tcode{E} shall meet the \oldconcept{Destructible} requirements (\tref{cpp17.destructible}).
 
-
 \rSec3[expected.ref.cons]{Constructors}
 
 \indexlibraryctor{expected}%
@@ -2944,7 +2944,6 @@ constexpr expected(expected&& rhs) noexcept(@\seebelow@);
 \end{itemdecl}
 
 \begin{itemdescr}
-
 \pnum
 \effects
 If \tcode{rhs.has_value()} is \tcode{true}, initializes \exposid{val} with \tcode{rhs.\exposid{val}}, so that \tcode{*this} and \tcode{rhs} refer to the same object; otherwise, initializes \exposid{unex} with \tcode{rhs.\exposid{unex}}.
@@ -3205,6 +3204,9 @@ This destructor is trivial if \tcode{E} is trivially destructible.
 
 \rSec3[expected.ref.assign]{Assignment}
 
+\pnum
+Assignment rebinds: assigning to an \tcode{expected<T\&, E>} that holds a value changes which object it refers to. It never assigns through to the referent.
+
 \indexlibrarymember{operator=}{expected}%
 \begin{itemdecl}
 constexpr expected& operator=(const expected& rhs) noexcept(is_nothrow_copy_constructible_v<E> &&
@@ -3213,7 +3215,6 @@ constexpr expected& operator=(expected&& rhs) noexcept(@\seebelow@);
 \end{itemdecl}
 
 \begin{itemdescr}
-
 \pnum
 \effects
 If \tcode{rhs.has_value()} is \tcode{true}: if \tcode{has_value()} is \tcode{true}, assigns \tcode{rhs.\exposid{val}} to \exposid{val}; otherwise destroys \exposid{unex} and initializes \exposid{val} with \tcode{rhs.\exposid{val}}. If \tcode{rhs.has_value()} is \tcode{false}, the error of \tcode{rhs} is assigned to or used to initialize \exposid{unex}, as for the primary template. In every case \tcode{*this} comes to refer to the object \tcode{rhs} refers to, or to hold the error of \tcode{rhs}.
@@ -3330,9 +3331,6 @@ Rebinds \tcode{*this} to refer to the object bound by \tcode{T\& r = std::forwar
 \returns
 \tcode{*\exposid{val}}.
 \end{itemdescr}
-
-\pnum
-Assignment rebinds: assigning to an \tcode{expected<T\&, E>} that holds a value changes which object it refers to. It never assigns through to the referent.
 
 \rSec3[expected.ref.swap]{Swap}
 
@@ -3497,6 +3495,9 @@ template<class U = remove_cv_t<T>>
 
 \begin{itemdescr}
 \pnum
+Let \tcode{X} be \tcode{remove_cv_t<T>}.
+
+\pnum
 \constraints
 \tcode{is_object_v<T>} is \tcode{true} and \tcode{is_array_v<T>} is \tcode{false}.
 
@@ -3553,6 +3554,9 @@ template<class F>
 
 \begin{itemdescr}
 \pnum
+Let \tcode{U} be \tcode{remove_cvref_t<invoke_result_t<F, T\&>>}.
+
+\pnum
 \constraints
 \tcode{is_constructible_v<E, decltype(error())>} is \tcode{true}.
 
@@ -3579,6 +3583,9 @@ template<class F>
 
 \begin{itemdescr}
 \pnum
+Let \tcode{U} be \tcode{remove_cvref_t<invoke_result_t<F, T\&>>}.
+
+\pnum
 \constraints
 \tcode{is_constructible_v<E, decltype(std::move(error()))>} is \tcode{true}.
 
@@ -3601,6 +3608,9 @@ template<class F>
 
 \begin{itemdescr}
 \pnum
+Let \tcode{G} be \tcode{remove_cvref_t<invoke_result_t<F, E\&>>}.
+
+\pnum
 \mandates
 \tcode{remove_cvref_t<invoke_result_t<F, decltype(error())>>} is \tcode{expected<T\&, X>} for some type \tcode{X}.
 
@@ -3618,6 +3628,9 @@ template<class F>
 \end{itemdecl}
 
 \begin{itemdescr}
+\pnum
+Let \tcode{G} be \tcode{remove_cvref_t<invoke_result_t<F, E\&\&>>}.
+
 \pnum
 \mandates
 \tcode{remove_cvref_t<invoke_result_t<F, decltype(std::move(error()))>>} is \tcode{expected<T\&, X>} for some type \tcode{X}.
@@ -3673,6 +3686,9 @@ template<class F>
 
 \begin{itemdescr}
 \pnum
+Let \tcode{G} be \tcode{remove_cv_t<invoke_result_t<F, E\&>>}.
+
+\pnum
 \mandates
 \begin{itemize}
 \item \tcode{is_object_v<G>} is \tcode{true},
@@ -3695,6 +3711,9 @@ template<class F>
 \end{itemdecl}
 
 \begin{itemdescr}
+\pnum
+Let \tcode{G} be \tcode{remove_cv_t<invoke_result_t<F, E\&\&>>}.
+
 \pnum
 \mandates
 \begin{itemize}

@@ -22,10 +22,8 @@ namespace std {
         is_nothrow_constructible_v<E, Args...>);
 
     template<class U, class... Args>
-    constexpr explicit unexpected(
-        in_place_t, initializer_list<U> il,
-        Args&&... args) noexcept(is_nothrow_constructible_v<E, initializer_list<U>&,
-                                                            Args...>);
+    constexpr explicit unexpected(in_place_t, initializer_list<U> il, Args&&... args) noexcept(
+        is_nothrow_constructible_v<E, initializer_list<U>&, Args...>);
 
     constexpr unexpected& operator=(const unexpected&) = default;
     constexpr unexpected& operator=(unexpected&&) = default;
@@ -40,18 +38,18 @@ namespace std {
     template<class E2>
     friend constexpr bool operator==(const unexpected& x, const unexpected<E2>& y);
 
-    friend constexpr void swap(unexpected& x,
-                               unexpected& y) noexcept(noexcept(x.swap(y)));
+    friend constexpr void swap(unexpected& x, unexpected& y) noexcept(noexcept(x.swap(y)));
 
   private:
     E @\exposid{unex}@; // \expos
   };
+
+  template<class E> unexpected(E) -> unexpected<E>;
 }
 \end{codeblock}
 
 \pnum
 A program that instantiates the definition of \tcode{unexpected} for a non-object type other than an lvalue reference type, an array type, a specialization of \tcode{unexpected}, or a cv-qualified type is ill-formed.
-
 
 \rSec3[expected.un.cons]{Constructors}
 
@@ -82,7 +80,8 @@ Any exception thrown by the initialization of \exposid{unex}.
 \indexlibraryctor{unexpected}%
 \begin{itemdecl}
 template<class... Args>
-  constexpr explicit unexpected(in_place_t, Args&&... args) noexcept(is_nothrow_constructible_v<E, Args...>);
+  constexpr explicit unexpected(in_place_t,
+                                Args&&... args) noexcept(is_nothrow_constructible_v<E, Args...>);
 \end{itemdecl}
 
 \begin{itemdescr}
@@ -102,8 +101,8 @@ Any exception thrown by the initialization of \exposid{unex}.
 \indexlibraryctor{unexpected}%
 \begin{itemdecl}
 template<class U, class... Args>
-  constexpr explicit unexpected(in_place_t, initializer_list<U> il,
-                                Args&&... args) noexcept(is_nothrow_constructible_v<E, initializer_list<U>&, Args...>);
+  constexpr explicit unexpected(in_place_t, initializer_list<U> il, Args&&... args) noexcept(
+      is_nothrow_constructible_v<E, initializer_list<U>&, Args...>);
 \end{itemdecl}
 
 \begin{itemdescr}
@@ -233,7 +232,6 @@ An object of type \tcode{unexpected<E\&>} holds a pointer to an object of type \
 
 \pnum
 A program that instantiates the definition of \tcode{unexpected<E\&>} for a referenced type that is not an object type, an array type, or a specialization of \tcode{unexpected} is ill-formed. Unlike the primary template, \tcode{E} may be a cv-qualified type.
-
 
 \indexlibraryctor{unexpected}%
 \begin{itemdecl}
