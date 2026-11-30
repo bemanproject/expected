@@ -76,9 +76,9 @@ builtin lands in **GCC 13** and **Clang 19**, which sets the floor:
 applies the same out-of-line-definition constraint-matching strictness as Clang
 18 (`C2244: unable to match function definition to an existing declaration`).
 The four definitions MSVC 19.52 rejected for this are now token-identical to
-their declarations, checked with Clang 18, which rejected the same four. That
-has not been verified with MSVC itself: we do not have direct MSVC access and
-there is no MSVC job in CI. Contributions with MSVC access are welcome.
+their declarations, checked with Clang 18, which rejected the same four. We do
+not have direct MSVC access, so the MSVC jobs in CI, which build and test at
+C++23, are the only verification. Contributions with MSVC access are welcome.
 
 The Windows setup below is retained for contributors who want to investigate
 MSVC support. It is currently unsupported and unverified; the documented build
