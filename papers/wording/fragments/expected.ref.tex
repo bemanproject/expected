@@ -708,7 +708,7 @@ constexpr T& value() &&;
 
 \pnum
 \throws
-\tcode{bad_expected_access(std::move(error()))} if \tcode{has_value()} is \tcode{false}.
+\tcode{bad_expected_access(std::move(\exposid{unex}).error())} if \tcode{has_value()} is \tcode{false}.
 \end{itemdescr}
 
 \indexlibrarymember{error}{expected}%
@@ -795,7 +795,7 @@ template<class G = @\exposid{error-value-type}@>
 
 \pnum
 \returns
-\tcode{std::forward<G>(def)} if \tcode{has_value()} is \tcode{true}, \tcode{std::move(error())} otherwise. The result is an object, never a reference.
+\tcode{std::forward<G>(def)} if \tcode{has_value()} is \tcode{true}, \tcode{std::move(\exposid{unex}).error()} otherwise. The result is an object, never a reference.
 \end{itemdescr}
 
 \rSec3[expected.ref.monadic]{Monadic operations}
@@ -843,7 +843,7 @@ Let \tcode{U} be \tcode{remove_cvref_t<invoke_result_t<F, T\&>>}.
 
 \pnum
 \constraints
-\tcode{is_constructible_v<E, decltype(std::move(error()))>} is \tcode{true}.
+\tcode{is_constructible_v<E, decltype(std::move(\exposid{unex}).error())>} is \tcode{true}.
 
 \pnum
 \mandates
@@ -851,7 +851,7 @@ Let \tcode{U} be \tcode{remove_cvref_t<invoke_result_t<F, T\&>>}.
 
 \pnum
 \effects
-Equivalent to: \tcode{if (has_value()) return invoke(std::forward<F>(f), *\exposid{val}); else return U(unexpect, std::move(error()));}
+Equivalent to: \tcode{if (has_value()) return invoke(std::forward<F>(f), *\exposid{val}); else return U(unexpect, std::move(\exposid{unex}).error());}
 \end{itemdescr}
 
 \indexlibrarymember{or_else}{expected}%
@@ -885,7 +885,7 @@ template<class F>
 
 \begin{itemdescr}
 \pnum
-Let \tcode{G} be \tcode{remove_cvref_t<invoke_result_t<F, E\&\&>>}.
+Let \tcode{G} be \tcode{remove_cvref_t<invoke_result_t<F, decltype(std::move(\exposid{unex}).error())>>}.
 
 \pnum
 \mandates
@@ -893,7 +893,7 @@ Let \tcode{G} be \tcode{remove_cvref_t<invoke_result_t<F, E\&\&>>}.
 
 \pnum
 \effects
-Equivalent to: \tcode{if (has_value()) return G(*\exposid{val}); else return invoke(std::forward<F>(f), std::move(error()));}
+Equivalent to: \tcode{if (has_value()) return G(*\exposid{val}); else return invoke(std::forward<F>(f), std::move(\exposid{unex}).error());}
 \end{itemdescr}
 
 \indexlibrarymember{transform}{expected}%
@@ -931,11 +931,11 @@ Let \tcode{U} be \tcode{remove_cv_t<invoke_result_t<F, T\&>>}.
 
 \pnum
 \constraints
-\tcode{is_constructible_v<E, decltype(std::move(error()))>} is \tcode{true}.
+\tcode{is_constructible_v<E, decltype(std::move(\exposid{unex}).error())>} is \tcode{true}.
 
 \pnum
 \effects
-Equivalent to: \tcode{if (!has_value()) return expected<U, E>(unexpect, std::move(error())); else return expected<U, E>(in_place, invoke(std::forward<F>(f), *\exposid{val}));}
+Equivalent to: \tcode{if (!has_value()) return expected<U, E>(unexpect, std::move(\exposid{unex}).error()); else return expected<U, E>(in_place, invoke(std::forward<F>(f), *\exposid{val}));}
 \end{itemdescr}
 
 \indexlibrarymember{transform_error}{expected}%
@@ -974,7 +974,7 @@ template<class F>
 
 \begin{itemdescr}
 \pnum
-Let \tcode{G} be \tcode{remove_cv_t<invoke_result_t<F, E\&\&>>}.
+Let \tcode{G} be \tcode{remove_cv_t<invoke_result_t<F, decltype(std::move(\exposid{unex}).error())>>}.
 
 \pnum
 \mandates
@@ -987,7 +987,7 @@ Let \tcode{G} be \tcode{remove_cv_t<invoke_result_t<F, E\&\&>>}.
 
 \pnum
 \effects
-Equivalent to: \tcode{if (has_value()) return expected<T\&, G>(*\exposid{val}); else return expected<T\&, G>(unexpect, invoke(std::forward<F>(f), std::move(error())));}
+Equivalent to: \tcode{if (has_value()) return expected<T\&, G>(*\exposid{val}); else return expected<T\&, G>(unexpect, invoke(std::forward<F>(f), std::move(\exposid{unex}).error()));}
 \end{itemdescr}
 
 \rSec3[expected.ref.eq]{Equality operators}
