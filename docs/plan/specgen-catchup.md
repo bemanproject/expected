@@ -1237,7 +1237,8 @@ Using `U` in *Mandates* also lets `--validate` match the authored
   binding; they now use the draft's names, with an authored "Let" for
   `transform`, whose assertions are not leading. 105 notes, from 110.
   Carrying it out found that the recommendation's `error()` is wrong for
-  the rvalue overloads when `E` is a reference, so those four aliases keep
+  the rvalue overloads when `E` is a reference, so those twelve aliases,
+  four in each class, keep
   `E&&`: [rvalue-error-binding](#rvalue-error-binding).
 
 ### rvalue-error-binding
@@ -1261,6 +1262,32 @@ wording does not yet say what a reference `E` does here. A spelling that
 is exact for both overloads is `decltype(std::move(*this).error())`.
 **Log.**
 - 2026-11-30: opened, from [derived-let](#derived-let).
+- 2026-11-30: reviewed, at Steve Downey's prompting that this is the
+  `boost::optional<T&>` steal. It is, and the paper already rules on it:
+  D4280's section on shallow conversions makes move-the-wrapper-then-access
+  a guarantee and names `std::move(r).error()` as the form. The code
+  follows it everywhere: no `std::move` is applied to an error or value
+  access outside a `decltype` in a non-reference branch. The wording does
+  not: `std::move(error())` is in 26 places in the docblocks, 23 in
+  `expected-new.tex`. For a reference `E` they are, by use: 3 `error_or`
+  *Returns* and 3 `value()` *Throws*, where the library itself would
+  initialize an object from the referent as an rvalue; 7 in the rvalue
+  `or_else` and `transform_error`, which hand the callable an rvalue; 6
+  `and_then` and `transform` *Effects*, `U(unexpect, std::move(error()))`,
+  ill-formed for any reference `E`, by constructibility for `X&` and by
+  the deleted `unexpect_t` overload for `const X&`; and 7 *Constraints* and
+  *Mandates*, false for `X&`, where the code keeps the overload, and true
+  for `const X&`. A scratch program checked each against the code with a
+  type that records being moved from: nothing is, in all three classes.
+  The tests assert that for the conversions only; the rvalue `error_or`,
+  `value()` and monadic operations on a reference `E` have no such test.
+  The same-type move constructor and assignment also write
+  `std::move(rhs.error())`, 3 places, and are covered by the rebinding
+  paragraph. The working draft made the same repair to `optional`: its
+  converting constructor from `optional<U>&&` reads
+  `std::move(rhs).operator*()`. Still OPEN: the spelling is
+  `std::move(*this).error()` or `std::move(unex).error()`, which the
+  docblock of `error() &&` already uses.
 
 ### specgen-pin
 
