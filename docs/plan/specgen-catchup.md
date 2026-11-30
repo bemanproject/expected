@@ -29,7 +29,8 @@ On the branch `specgen-0.58` (from `upstream/main` at `54bd02e`, 2026-11-30):
 the wording regenerated with specgen 0.58.0, and
 [macro-specifiers](#macro-specifiers) and
 [implementation-extras](#implementation-extras) done, now that every
-specgen request this plan waited on is closed. What else that unblocks is
+specgen request this plan waited on is closed, and
+[derived-let](#derived-let) carried out. What else that unblocks is
 in the [specgen-pin](#specgen-pin) Log entry for the day.
 
 ---
@@ -921,6 +922,10 @@ draft diff is the check that the class agrees with the standard.
 - 2026-11-19: the one in `expected.hpp` is gone, replaced by the source of
   `[expected.syn]` (`ad9ca81`). The two in `bad_expected_access.hpp` stay
   until the generated synopses there match the draft's.
+- 2026-11-30: `[expected.bad.void]` has no marks against n5054, so its copy
+  is gone, on `specgen-0.58`, with Steve Downey's agreement. The
+  `[expected.bad]` copy stays until the synopsis drops the constructor's
+  parameter name, which no marker does yet.
 
 ### clause-order
 
@@ -1000,8 +1005,8 @@ spelling, of the kind specgen#282 settled for `= delete`.
 
 **Question.** Which expansion of a configuration macro does the wording
 show, and where does the build say so?
-**Status.** OPEN
-**Recommendation.** The expansion the standard has: `constexpr`, by adding
+**Status.** DECIDED
+**Decision.** The expansion the standard has: `constexpr`, by adding
 `-D__cpp_lib_constexpr_exceptions=202502L` to `SPECGEN_CLANG_ARGS`.
 **Why.** specgen writes what the macro expands to in the translation unit it
 parses, so the wording follows whichever standard library and compiler
@@ -1011,6 +1016,7 @@ it. Stating the macro on the command line makes the render the same on every
 machine, and the value is the one libstdc++ 16 defines. The cost is that the
 wording run and a real build may then parse the header differently, which is
 what the option is for.
+**Decided by.** Steve Downey, 2026-11-30.
 **Log.**
 - 2026-11-19: opened. With the define and the `#undef` removed, on scratch,
   the macro appears 0 times and `constexpr` stands in its place.
@@ -1018,6 +1024,7 @@ what the option is for.
   does it. Carried out on `specgen-0.58` for
   [macro-specifiers](#macro-specifiers), as recommended; still OPEN for the
   ruling.
+- 2026-11-30: decided as recommended.
 
 ### unchanged-wording-source
 
@@ -1200,10 +1207,12 @@ headers by design, deferring to the primary template, and that belongs to
 **Question.** The monadic operations name a type `U` or `G`. Now that
 specgen derives the draft's leading "Let `U` be ..." from the body's
 alias, how do the docblocks and the alias divide the work?
-**Status.** OPEN
-**Recommendation.** The alias is spelled as the draft binds it, with
+**Status.** DECIDED
+**Decision.** The alias is spelled as the draft binds it, with
 `decltype((val_))` and `decltype(std::move(val_))` (`error()` for `G`), and
-the derived paragraph is the binding. The authored *Mandates* name `U` in the
+the derived paragraph is the binding. Where the draft's spelling names a
+different type from the code's, the code's stays:
+[rvalue-error-binding](#rvalue-error-binding). The authored *Mandates* name `U` in the
 draft's words, and the trailing "where `U` is ..." in *Effects* goes.
 **Why.** The 21 derived paragraphs say each binding a second time beside the
 docblock's own. And the alias is read from one overload: for the `&` and
@@ -1211,6 +1220,7 @@ docblock's own. And the alias is read from one overload: for the `&` and
 `decltype((val_))` is the same type in each body and is the draft's text.
 Using `U` in *Mandates* also lets `--validate` match the authored
 `is_same_v` conjunct with the derived one.
+**Decided by.** Steve Downey, 2026-11-30: take the recommendation.
 **Log.**
 - 2026-11-30: opened. Tried on the lvalue `and_then` of the primary template
   on `specgen-0.58`: the item reads as `[expected.object.monadic]` does but
@@ -1218,6 +1228,39 @@ Using `U` in *Mandates* also lets `--validate` match the authored
   other 20 are left. In `[expected.ref.monadic]` the paper is the only text,
   and `val_` is a `T*` there, so the binding is `decltype(*val_)` or `T&`,
   which is the same type for every overload.
+- 2026-11-30: decided, and carried out on `specgen-0.58` for the 18
+  derived bindings left: the monadic operations of all three classes and
+  `value_or` of `expected<T&, E>`. 19 were derived; the other two of the
+  21 counted are authored "Let `r`" sentences. `U` in
+  `expected<T&, E>` stays `T&`. `transform` and `transform_error` called
+  the result type `U` and the error type `G2`, against the derived
+  binding; they now use the draft's names, with an authored "Let" for
+  `transform`, whose assertions are not leading. 105 notes, from 110.
+  Carrying it out found that the recommendation's `error()` is wrong for
+  the rvalue overloads when `E` is a reference, so those four aliases keep
+  `E&&`: [rvalue-error-binding](#rvalue-error-binding).
+
+### rvalue-error-binding
+
+**Question.** The rvalue overloads of `or_else` and `transform_error` bind
+`G` from the error as an rvalue. When `E` is a reference, what type is
+that?
+**Status.** OPEN
+**Why.** For `E` = `X&`, `error() &&` returns `E&&`, which collapses to `X&`,
+and the body passes `std::move(unex_).error()`, which is `X&` too, so the
+alias `E&&` is exact. The draft's spelling, `decltype(std::move(error()))`,
+is `X&&`: written into the alias it would compute a different `G`, and a
+callable taking `X&` would stop compiling. So the derived paragraph says
+`invoke_result_t<F, E&&>`, which is right for `&&` but reads `E&&` for the
+`const&&` overload it also covers. The same spelling in the authored
+*Constraints* of the rvalue `and_then` and `transform`,
+`is_constructible_v<E, decltype(std::move(error()))>`, misstates the
+code's `is_constructible_v<E, E&&>` for a reference `E`. Both belong with
+[reference-error-overloads](#reference-error-overloads): the paper's
+wording does not yet say what a reference `E` does here. A spelling that
+is exact for both overloads is `decltype(std::move(*this).error())`.
+**Log.**
+- 2026-11-30: opened, from [derived-let](#derived-let).
 
 ### specgen-pin
 
@@ -1253,6 +1296,9 @@ the availability test in the makefile, and the pin are revisited then.
   width before a specifier macro is removed, so
   `operator=(const bad_expected_access&) noexcept;` breaks at 80 columns
   rendered.
+- 2026-11-30: both filed, as
+  [specgen#487](https://github.com/steve-downey/specgen/issues/487) and
+  [specgen#488](https://github.com/steve-downey/specgen/issues/488).
 
 ## Requests to specgen
 
@@ -1299,6 +1345,14 @@ Filed 2026-11-19, from [synopsis-shape](#synopsis-shape):
 | [specgen#385](https://github.com/steve-downey/specgen/issues/385) | No markup leaves out of the wording what an implementation declares beyond the standard: a strengthened `noexcept`, `= default`, a parameter name. | [implementation-extras](#implementation-extras) |
 | [specgen#386](https://github.com/steve-downey/specgen/issues/386) | An empty `\constraints` removes the derived element, which the guide does not say; and a *Remarks* cannot cover a derived conjunct. | [overload-partitions](#overload-partitions), [validation-findings](#validation-findings) |
 | [specgen#392](https://github.com/steve-downey/specgen/issues/392) | With `--baseline-draft`, a `// \ref{...}` comment in a `\verbatim-synopsis` block is marked removed and added again where the draft has the same bytes. | [front-matter](#front-matter), [generated-diff](#generated-diff) |
+
+Filed 2026-11-30, from the 0.58.0 round, each with a scratch-header
+reproduction:
+
+| Issue | What | For |
+|---|---|---|
+| [specgen#487](https://github.com/steve-downey/specgen/issues/487) | A derived *Constraints* shows a qualified exposition-only name, `typename box<T>::value_kind`, as source, and the drift check does not match it with the unqualified authored spelling. | the primary template's `error_or` |
+| [specgen#488](https://github.com/steve-downey/specgen/issues/488) | Code is wrapped by its width before a specifier macro is removed, so it breaks, and aligns its continuation, by the macro's width. | `[expected.bad.void]` |
 
 Not filed: a set of Doxygen `ALIASES` for specgen's markers, until
 [api-site-markup](#api-site-markup) has one that works here.
