@@ -800,11 +800,11 @@ Let \tcode{U} be \tcode{remove_cvref_t<invoke_result_t<F>>}.
 
 \pnum
 \mandates
-\tcode{remove_cvref_t<invoke_result_t<F>>} is a specialization of \tcode{expected} and its \tcode{error_type} is the same type as \tcode{E}.
+\tcode{U} is a specialization of \tcode{expected} and \tcode{is_same_v<typename U::error_type, E>} is \tcode{true}.
 
 \pnum
 \effects
-Equivalent to: \tcode{if (has_value()) return invoke(std::forward<F>(f)); else return U(unexpect, error());} where \tcode{U} is \tcode{remove_cvref_t<invoke_result_t<F>>}.
+Equivalent to: \tcode{if (has_value()) return invoke(std::forward<F>(f)); else return U(unexpect, error());}
 \end{itemdescr}
 
 \indexlibrarymember{and_then}{expected}%
@@ -825,11 +825,11 @@ Let \tcode{U} be \tcode{remove_cvref_t<invoke_result_t<F>>}.
 
 \pnum
 \mandates
-\tcode{remove_cvref_t<invoke_result_t<F>>} is a specialization of \tcode{expected} and its \tcode{error_type} is the same type as \tcode{E}.
+\tcode{U} is a specialization of \tcode{expected} and \tcode{is_same_v<typename U::error_type, E>} is \tcode{true}.
 
 \pnum
 \effects
-Equivalent to: \tcode{if (has_value()) return invoke(std::forward<F>(f)); else return U(unexpect, std::move(error()));} where \tcode{U} is \tcode{remove_cvref_t<invoke_result_t<F>>}.
+Equivalent to: \tcode{if (has_value()) return invoke(std::forward<F>(f)); else return U(unexpect, std::move(error()));}
 \end{itemdescr}
 
 \indexlibrarymember{or_else}{expected}%
@@ -842,15 +842,15 @@ template<class F>
 
 \begin{itemdescr}
 \pnum
-Let \tcode{G} be \tcode{remove_cvref_t<invoke_result_t<F, E\&>>}.
+Let \tcode{G} be \tcode{remove_cvref_t<invoke_result_t<F, decltype(error())>>}.
 
 \pnum
 \mandates
-\tcode{remove_cvref_t<invoke_result_t<F, decltype(error())>>} is a specialization of \tcode{expected} and its \tcode{value_type} is the same type as \tcode{T}.
+\tcode{G} is a specialization of \tcode{expected} and its \tcode{value_type} is the same type as \tcode{T}.
 
 \pnum
 \effects
-Equivalent to: \tcode{if (has_value()) return G(); else return invoke(std::forward<F>(f), error());} where \tcode{G} is \tcode{remove_cvref_t<invoke_result_t<F, decltype(error())>>}.
+Equivalent to: \tcode{if (has_value()) return G(); else return invoke(std::forward<F>(f), error());}
 \end{itemdescr}
 
 \indexlibrarymember{or_else}{expected}%
@@ -867,11 +867,11 @@ Let \tcode{G} be \tcode{remove_cvref_t<invoke_result_t<F, E\&\&>>}.
 
 \pnum
 \mandates
-\tcode{remove_cvref_t<invoke_result_t<F, decltype(std::move(error()))>>} is a specialization of \tcode{expected} and its \tcode{value_type} is the same type as \tcode{T}.
+\tcode{G} is a specialization of \tcode{expected} and its \tcode{value_type} is the same type as \tcode{T}.
 
 \pnum
 \effects
-Equivalent to: \tcode{if (has_value()) return G(); else return invoke(std::forward<F>(f), std::move(error()));} where \tcode{G} is \tcode{remove_cvref_t<invoke_result_t<F, decltype(std::move(error()))>>}.
+Equivalent to: \tcode{if (has_value()) return G(); else return invoke(std::forward<F>(f), std::move(error()));}
 \end{itemdescr}
 
 \indexlibrarymember{transform}{expected}%
@@ -884,12 +884,15 @@ template<class F>
 
 \begin{itemdescr}
 \pnum
+Let \tcode{U} be \tcode{remove_cv_t<invoke_result_t<F>>}.
+
+\pnum
 \constraints
 \tcode{is_constructible_v<E, decltype(error())>} is \tcode{true}.
 
 \pnum
 \mandates
-\tcode{U} is a valid value type for \tcode{expected}, where \tcode{U} is \tcode{remove_cv_t<invoke_result_t<F>>}.
+\tcode{U} is a valid value type for \tcode{expected}.
 
 \pnum
 \effects
@@ -906,12 +909,15 @@ template<class F>
 
 \begin{itemdescr}
 \pnum
+Let \tcode{U} be \tcode{remove_cv_t<invoke_result_t<F>>}.
+
+\pnum
 \constraints
 \tcode{is_constructible_v<E, decltype(std::move(error()))>} is \tcode{true}.
 
 \pnum
 \mandates
-\tcode{U} is a valid value type for \tcode{expected}, where \tcode{U} is \tcode{remove_cv_t<invoke_result_t<F>>}.
+\tcode{U} is a valid value type for \tcode{expected}.
 
 \pnum
 \effects
@@ -928,11 +934,11 @@ template<class F>
 
 \begin{itemdescr}
 \pnum
-Let \tcode{G} be \tcode{remove_cv_t<invoke_result_t<F, E\&>>}.
+Let \tcode{G} be \tcode{remove_cv_t<invoke_result_t<F, decltype(error())>>}.
 
 \pnum
 \mandates
-\tcode{G} is a valid template argument for \tcode{unexpected} and the declaration \tcode{G g(invoke(std::forward<F>(f), error()));} is well-formed, where \tcode{G} is \tcode{remove_cv_t<invoke_result_t<F, decltype(error())>>}.
+\tcode{G} is a valid template argument for \tcode{unexpected} and the declaration \tcode{G g(invoke(std::forward<F>(f), error()));} is well-formed.
 
 \pnum
 \returns
@@ -953,7 +959,7 @@ Let \tcode{G} be \tcode{remove_cv_t<invoke_result_t<F, E\&\&>>}.
 
 \pnum
 \mandates
-\tcode{G} is a valid template argument for \tcode{unexpected} and the declaration \tcode{G g(invoke(std::forward<F>(f), std::move(error())));} is well-formed, where \tcode{G} is \tcode{remove_cv_t<invoke_result_t<F, decltype(std::move(error()))>>}.
+\tcode{G} is a valid template argument for \tcode{unexpected} and the declaration \tcode{G g(invoke(std::forward<F>(f), std::move(error())));} is well-formed.
 
 \pnum
 \returns

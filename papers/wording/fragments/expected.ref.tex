@@ -759,11 +759,11 @@ Let \tcode{X} be \tcode{remove_cv_t<T>}.
 
 \pnum
 \mandates
-\tcode{is_convertible_v<T\&, remove_cv_t<T>>} and \tcode{is_convertible_v<U, remove_cv_t<T>>} are \tcode{true}.
+\tcode{is_convertible_v<T\&, X>} and \tcode{is_convertible_v<U, X>} are \tcode{true}.
 
 \pnum
 \returns
-\tcode{has_value() ? static_cast<remove_cv_t<T>>(*\exposid{val}) : static_cast<remove_cv_t<T>>(std::forward<U>(def))}. The result is an object, never a reference.
+\tcode{has_value() ? static_cast<X>(*\exposid{val}) : static_cast<X>(std::forward<U>(def))}. The result is an object, never a reference.
 \end{itemdescr}
 
 \indexlibrarymember{error_or}{expected}%
@@ -818,11 +818,11 @@ Let \tcode{U} be \tcode{remove_cvref_t<invoke_result_t<F, T\&>>}.
 
 \pnum
 \mandates
-\tcode{remove_cvref_t<invoke_result_t<F, T\&>>} is a specialization of \tcode{expected} and its \tcode{error_type} is the same type as \tcode{E}.
+\tcode{U} is a specialization of \tcode{expected} and \tcode{is_same_v<typename U::error_type, E>} is \tcode{true}.
 
 \pnum
 \effects
-Equivalent to: \tcode{if (has_value()) return invoke(std::forward<F>(f), *\exposid{val}); else return U(unexpect, error());} where \tcode{U} is \tcode{remove_cvref_t<invoke_result_t<F, T\&>>}.
+Equivalent to: \tcode{if (has_value()) return invoke(std::forward<F>(f), *\exposid{val}); else return U(unexpect, error());}
 
 \pnum
 \remarks
@@ -847,11 +847,11 @@ Let \tcode{U} be \tcode{remove_cvref_t<invoke_result_t<F, T\&>>}.
 
 \pnum
 \mandates
-\tcode{remove_cvref_t<invoke_result_t<F, T\&>>} is a specialization of \tcode{expected} and its \tcode{error_type} is the same type as \tcode{E}.
+\tcode{U} is a specialization of \tcode{expected} and \tcode{is_same_v<typename U::error_type, E>} is \tcode{true}.
 
 \pnum
 \effects
-Equivalent to: \tcode{if (has_value()) return invoke(std::forward<F>(f), *\exposid{val}); else return U(unexpect, std::move(error()));} where \tcode{U} is \tcode{remove_cvref_t<invoke_result_t<F, T\&>>}.
+Equivalent to: \tcode{if (has_value()) return invoke(std::forward<F>(f), *\exposid{val}); else return U(unexpect, std::move(error()));}
 \end{itemdescr}
 
 \indexlibrarymember{or_else}{expected}%
@@ -864,15 +864,15 @@ template<class F>
 
 \begin{itemdescr}
 \pnum
-Let \tcode{G} be \tcode{remove_cvref_t<invoke_result_t<F, E\&>>}.
+Let \tcode{G} be \tcode{remove_cvref_t<invoke_result_t<F, decltype(error())>>}.
 
 \pnum
 \mandates
-\tcode{remove_cvref_t<invoke_result_t<F, decltype(error())>>} is \tcode{expected<T\&, X>} for some type \tcode{X}.
+\tcode{G} is \tcode{expected<T\&, X>} for some type \tcode{X}.
 
 \pnum
 \effects
-Equivalent to: \tcode{if (has_value()) return G(*\exposid{val}); else return invoke(std::forward<F>(f), error());} where \tcode{G} is \tcode{remove_cvref_t<invoke_result_t<F, decltype(error())>>}.
+Equivalent to: \tcode{if (has_value()) return G(*\exposid{val}); else return invoke(std::forward<F>(f), error());}
 \end{itemdescr}
 
 \indexlibrarymember{or_else}{expected}%
@@ -889,11 +889,11 @@ Let \tcode{G} be \tcode{remove_cvref_t<invoke_result_t<F, E\&\&>>}.
 
 \pnum
 \mandates
-\tcode{remove_cvref_t<invoke_result_t<F, decltype(std::move(error()))>>} is \tcode{expected<T\&, X>} for some type \tcode{X}.
+\tcode{G} is \tcode{expected<T\&, X>} for some type \tcode{X}.
 
 \pnum
 \effects
-Equivalent to: \tcode{if (has_value()) return G(*\exposid{val}); else return invoke(std::forward<F>(f), std::move(error()));} where \tcode{G} is \tcode{remove_cvref_t<invoke_result_t<F, decltype(std::move(error()))>>}.
+Equivalent to: \tcode{if (has_value()) return G(*\exposid{val}); else return invoke(std::forward<F>(f), std::move(error()));}
 \end{itemdescr}
 
 \indexlibrarymember{transform}{expected}%
@@ -906,12 +906,15 @@ template<class F>
 
 \begin{itemdescr}
 \pnum
+Let \tcode{U} be \tcode{remove_cv_t<invoke_result_t<F, T\&>>}.
+
+\pnum
 \constraints
 \tcode{is_constructible_v<E, decltype(error())>} is \tcode{true}.
 
 \pnum
 \effects
-Equivalent to: \tcode{if (!has_value()) return U(unexpect, error()); else return expected<U2, E>(in_place, invoke(std::forward<F>(f), *\exposid{val}));} where \tcode{U2} is \tcode{remove_cv_t<invoke_result_t<F, T\&>>} and \tcode{U} is \tcode{expected<U2, E>}.
+Equivalent to: \tcode{if (!has_value()) return expected<U, E>(unexpect, error()); else return expected<U, E>(in_place, invoke(std::forward<F>(f), *\exposid{val}));}
 \end{itemdescr}
 
 \indexlibrarymember{transform}{expected}%
@@ -924,12 +927,15 @@ template<class F>
 
 \begin{itemdescr}
 \pnum
+Let \tcode{U} be \tcode{remove_cv_t<invoke_result_t<F, T\&>>}.
+
+\pnum
 \constraints
 \tcode{is_constructible_v<E, decltype(std::move(error()))>} is \tcode{true}.
 
 \pnum
 \effects
-Equivalent to: \tcode{if (!has_value()) return U(unexpect, std::move(error())); else return expected<U2, E>(in_place, invoke(std::forward<F>(f), *\exposid{val}));} where \tcode{U2} is \tcode{remove_cv_t<invoke_result_t<F, T\&>>} and \tcode{U} is \tcode{expected<U2, E>}.
+Equivalent to: \tcode{if (!has_value()) return expected<U, E>(unexpect, std::move(error())); else return expected<U, E>(in_place, invoke(std::forward<F>(f), *\exposid{val}));}
 \end{itemdescr}
 
 \indexlibrarymember{transform_error}{expected}%
@@ -942,7 +948,7 @@ template<class F>
 
 \begin{itemdescr}
 \pnum
-Let \tcode{G} be \tcode{remove_cv_t<invoke_result_t<F, E\&>>}.
+Let \tcode{G} be \tcode{remove_cv_t<invoke_result_t<F, decltype(error())>>}.
 
 \pnum
 \mandates
@@ -955,7 +961,7 @@ Let \tcode{G} be \tcode{remove_cv_t<invoke_result_t<F, E\&>>}.
 
 \pnum
 \effects
-Equivalent to: \tcode{if (has_value()) return G(*\exposid{val}); else return expected<T\&, G2>(unexpect, invoke(std::forward<F>(f), error()));} where \tcode{G2} is \tcode{remove_cv_t<invoke_result_t<F, decltype(error())>>} and \tcode{G} is \tcode{expected<T\&, G2>}.
+Equivalent to: \tcode{if (has_value()) return expected<T\&, G>(*\exposid{val}); else return expected<T\&, G>(unexpect, invoke(std::forward<F>(f), error()));}
 \end{itemdescr}
 
 \indexlibrarymember{transform_error}{expected}%
@@ -981,7 +987,7 @@ Let \tcode{G} be \tcode{remove_cv_t<invoke_result_t<F, E\&\&>>}.
 
 \pnum
 \effects
-Equivalent to: \tcode{if (has_value()) return G(*\exposid{val}); else return expected<T\&, G2>(unexpect, invoke(std::forward<F>(f), std::move(error())));} where \tcode{G2} is \tcode{remove_cv_t<invoke_result_t<F, decltype(std::move(error()))>>} and \tcode{G} is \tcode{expected<T\&, G2>}.
+Equivalent to: \tcode{if (has_value()) return expected<T\&, G>(*\exposid{val}); else return expected<T\&, G>(unexpect, invoke(std::forward<F>(f), std::move(error())));}
 \end{itemdescr}
 
 \rSec3[expected.ref.eq]{Equality operators}
